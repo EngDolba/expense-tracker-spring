@@ -17,7 +17,7 @@ import com.dolbaia.ledger.common.BaseEntity;
  */
 @Entity
 @Table(name = "exercise_variation")
-public class ExerciseVariation extends BaseEntity implements HasTarget {
+public class ExerciseVariation extends BaseEntity implements HasTarget, Rotation.VariationChoice {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exercise_id", nullable = false)
@@ -54,11 +54,11 @@ public class ExerciseVariation extends BaseEntity implements HasTarget {
     }
 
     public Exercise getExercise() { return exercise; }
-    public String getName() { return name; }
+    @Override public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
-    public int getSortOrder() { return sortOrder; }
+    @Override public int getSortOrder() { return sortOrder; }
     public boolean isArchived() { return archived; }
     public void setArchived(boolean archived) { this.archived = archived; }
     @Override public BigDecimal getRecommendedWeight() { return recommendedWeight; }

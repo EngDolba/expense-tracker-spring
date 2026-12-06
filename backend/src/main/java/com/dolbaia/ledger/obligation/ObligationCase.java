@@ -39,5 +39,4 @@ public class ObligationCase extends BaseEntity {
     public String getName() { return name; }
     public String getNote() { return note; }
     public boolean isClosed() { return closed; }
-    public void setClosed(boolean closed) { this.closed = closed; }
 }

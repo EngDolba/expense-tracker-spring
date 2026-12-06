@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.dolbaia.ledger.common.Ids;
+import com.dolbaia.ledger.common.MoneyAmount;
 import com.dolbaia.ledger.common.Text;
 
 @RestController
@@ -29,7 +29,7 @@ public class ExpenseController {
 
     public record ExpenseForm(
             @NotNull ExpenseType type,
-            @NotNull @Positive @Digits(integer = 16, fraction = 2) BigDecimal amount,
+            @NotNull @Positive @MoneyAmount BigDecimal amount,
             @NotNull LocalDate date,
             String categoryId,
             @Size(max = 200) String recipient,

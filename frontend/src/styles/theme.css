@@ -1,0 +1,123 @@
+/* ============================================================
+   Design tokens.
+
+   Paper and ink with hard offset shadows; pastel accents carry
+   meaning: coral is spending, mint is income and success,
+   violet obligations, sky accounts, yellow the primary action.
+
+   Components only ever use the Tailwind utilities generated from
+   the @theme block below (bg-paper, text-ink, shadow-hard, ...).
+   The raw variables underneath switch with [data-theme], so no
+   component needs a dark: variant.
+   ============================================================ */
+
+:root {
+  --paper: #eeeadf;
+  --surface: #f8f5ee;
+  --surface-sunk: #e5e0d3;
+  --ink: #1c1b19;
+  --ink-soft: #4b4943;
+  --ink-faint: #6a665d;
+  --line: rgb(28 27 25 / 0.14);
+  --border: #1c1b19;
+  --shadow: #1c1b19;
+
+  /* Pastels are backgrounds; text on them is always dark. */
+  --yellow: #f6d55c;
+  --yellow-soft: #fbedb5;
+  --mint: #a6e3b8;
+  --mint-soft: #d9f2e0;
+  --coral: #f4a08f;
+  --coral-soft: #fbd9d1;
+  --violet: #c3b4f7;
+  --violet-soft: #e6dffc;
+  --sky: #a3cdf2;
+  --sky-soft: #d9eaf9;
+  --pink: #f5b5cf;
+  --on-accent: #1c1b19;
+
+  /* Readable text versions of the signal colours. */
+  --mint-ink: #1d7442;
+  --coral-ink: #b8392a;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #1b1a18;
+  --surface: #252421;
+  --surface-sunk: #141312;
+  --ink: #f2eee4;
+  --ink-soft: #c2bdb0;
+  --ink-faint: #9d988c;
+  --line: rgb(242 238 228 / 0.14);
+  --border: #dcd6c8;
+  --shadow: #dcd6c8;
+
+  --yellow-soft: #4a4126;
+  --mint-soft: #233a2b;
+  --coral-soft: #452a24;
+  --violet-soft: #332c4a;
+  --sky-soft: #22323f;
+
+  --mint-ink: #86dca2;
+  --coral-ink: #ff9d88;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* Only the design system's colours exist: no stray Tailwind palette. */
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-border: var(--border);
+  --color-shadow: var(--shadow);
+  --color-yellow: var(--yellow);
+  --color-yellow-soft: var(--yellow-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-ink: var(--mint-ink);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-coral-ink: var(--coral-ink);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-pink: var(--pink);
+  --color-on-accent: var(--on-accent);
+
+  --font-sans: "Archivo Variable", "Noto Sans Georgian Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Noto Sans Georgian Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Hard offset shadows: the whole look hangs on these. */
+  --shadow-hard-sm: 2px 2px 0 0 var(--shadow);
+  --shadow-hard: 3px 3px 0 0 var(--shadow);
+  --shadow-hard-lg: 5px 5px 0 0 var(--shadow);
+  --shadow-hard-xl: 8px 8px 0 0 var(--shadow);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

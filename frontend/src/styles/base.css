@@ -1,0 +1,121 @@
+@layer base {
+  html {
+    background-color: var(--color-paper);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-yellow);
+    color: var(--color-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-border);
+    outline-offset: 2px;
+  }
+
+  /* Anchored sections land below the sticky top bar. */
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  button:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+  }
+
+  :root[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-faint) transparent;
+  }
+}
+
+/* Small monospace labels in capitals. Georgian has no case: uppercasing maps
+   Mkhedruli to Mtavruli, and the wide tracking meant for Latin capitals
+   breaks the script apart, so both are undone for it. */
+@utility caps {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+
+  &:lang(ka) {
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* The big, tight, heavy headline face. */
+@utility heading-display {
+  font-family: var(--font-sans);
+  font-weight: 860;
+  font-stretch: 88%;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  text-wrap: balance;
+
+  &:lang(ka) {
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+}
+
+/* An element that sits on its hard shadow: lifts on hover, presses flat when
+   clicked. Used by buttons and by cards that are links. */
+@utility pressable {
+  box-shadow: var(--shadow-hard);
+  transition:
+    transform 140ms ease-out,
+    box-shadow 140ms ease-out,
+    background-color 140ms ease-out;
+
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hard-lg);
+  }
+
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+}
+
+/* Diagonal hatching for highlighted surfaces such as the upload zone. */
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 12px,
+    rgb(255 255 255 / 0.28) 12px 20px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

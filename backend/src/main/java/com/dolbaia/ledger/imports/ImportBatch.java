@@ -66,12 +66,13 @@ public class ImportBatch extends BaseEntity {
 
     protected ImportBatch() {}
 
-    public ImportBatch(String fileHash, String fileName) {
+    /** A parsed workbook, staged; its rows are added one by one. */
+    public ImportBatch(String fileHash, String fileName, String sourceSheet, String dictionary,
+                       WorkbookParser.Summary summary) {
         this.fileHash = fileHash;
         this.fileName = fileName;
-    }
-
-    public void setSummary(WorkbookParser.Summary summary) {
+        this.sourceSheet = sourceSheet;
+        this.dictionary = dictionary;
         this.totalRows = summary.totalRows();
         this.expenseRows = summary.expenseRows();
         this.incomeRows = summary.incomeRows();
@@ -97,9 +98,7 @@ public class ImportBatch extends BaseEntity {
     public int getErrorRows() { return errorRows; }
     public int getMappingCount() { return mappingCount; }
     public String getSourceSheet() { return sourceSheet; }
-    public void setSourceSheet(String sourceSheet) { this.sourceSheet = sourceSheet; }
     public String getDictionary() { return dictionary; }
-    public void setDictionary(String dictionary) { this.dictionary = dictionary; }
     public Instant getCommittedAt() { return committedAt; }
     public List<ImportRow> getRows() { return rows; }
 }

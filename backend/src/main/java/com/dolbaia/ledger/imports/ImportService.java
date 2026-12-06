@@ -20,9 +20,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.dolbaia.ledger.category.Category;
-import com.dolbaia.ledger.category.CategoryCode;
-import com.dolbaia.ledger.category.CategoryCodeRepository;
-import com.dolbaia.ledger.category.CategoryRepository;
+import com.dolbaia.ledger.category.CategoryService;
 import com.dolbaia.ledger.common.ApiException;
 import com.dolbaia.ledger.expense.ExpenseEntry;
 import com.dolbaia.ledger.expense.ExpenseEntryRepository;
@@ -39,8 +37,6 @@ import com.dolbaia.ledger.imports.WorkbookParser.ParsedWorkbook;
 public class ImportService {
 
     static final int LIST_SIZE = 30;
-    /** Joins category path parts into one map key; it cannot occur in a name. */
-    private static final String PATH_SEPARATOR = "␟";
 
     public record BatchSummary(UUID id, String fileName, ImportStatus status, int totalRows, int expenseRows,
                                int incomeRows, int errorRows, int mappingCount, String sourceSheet,
@@ -60,17 +56,15 @@ public class ImportService {
     public record Uploaded(UUID id, boolean duplicate) {}
 
     private final ImportBatchRepository batches;
-    private final CategoryRepository categories;
-    private final CategoryCodeRepository codes;
+    private final CategoryService categories;
     private final ExpenseEntryRepository expenses;
     private final JsonMapper json;
     private final Clock clock;
 
-    public ImportService(ImportBatchRepository batches, CategoryRepository categories, CategoryCodeRepository codes,
-                         ExpenseEntryRepository expenses, JsonMapper json, Clock clock) {
+    public ImportService(ImportBatchRepository batches, CategoryService categories, ExpenseEntryRepository expenses,
+                         JsonMapper json, Clock clock) {
         this.batches = batches;
         this.categories = categories;
-        this.codes = codes;
         this.expenses = expenses;
         this.json = json;
         this.clock = clock;
@@ -83,7 +77,7 @@ public class ImportService {
 
     @Transactional(readOnly = true)
     public BatchDetail detail(UUID id) {
-        ImportBatch batch = batch(id);
+        ImportBatch batch = batches.require(id);
         return new BatchDetail(BatchSummary.of(batch), batch.getRows().stream()
                 .map(row -> new RowView(row.getId(), row.getRowNumber(), json.readValue(row.getNormalized(),
                         ParsedRow.class), List.copyOf(row.getErrors())))
@@ -98,10 +92,8 @@ public class ImportService {
         if (existing.isPresent()) return new Uploaded(existing.get().getId(), true);
 
         ParsedWorkbook parsed = WorkbookParser.parse(bytes, fileName);
-        ImportBatch batch = new ImportBatch(hash, fileName);
-        batch.setSourceSheet(parsed.sourceSheet());
-        batch.setDictionary(json.writeValueAsString(parsed.mappings()));
-        batch.setSummary(parsed.summary());
+        ImportBatch batch = new ImportBatch(hash, fileName, parsed.sourceSheet(),
+                json.writeValueAsString(parsed.mappings()), parsed.summary());
         for (ParsedRow row : parsed.rows()) {
             batch.addRow(new ImportRow(batch, row.rowNumber(), json.writeValueAsString(row), row.errors()));
         }
@@ -114,7 +106,7 @@ public class ImportService {
      */
     @Transactional
     public BatchSummary commit(UUID id) {
-        ImportBatch batch = batch(id);
+        ImportBatch batch = batches.require(id);
         if (batch.getStatus() != ImportStatus.STAGED) {
             throw ApiException.conflict("import_not_staged", "This import is not staged.");
         }
@@ -122,56 +114,26 @@ public class ImportService {
             throw ApiException.badRequest("import_has_errors", "Resolve import errors before committing.");
         }
 
-        Map<String, Category> categoryByPath = new HashMap<>();
+        // One lookup per distinct path; an empty path is no category and is never cached.
+        Map<List<String>, Category> categoryByPath = new HashMap<>();
         List<CategoryMapping> mappings = batch.getDictionary() == null ? List.of()
                 : json.readValue(batch.getDictionary(), new TypeReference<List<CategoryMapping>>() {});
         for (CategoryMapping mapping : mappings) {
-            Category category = categoryForPath(mapping.path(), categoryByPath);
-            if (category == null) continue;
-            CategoryCode code = codes.findByCode(mapping.code())
-                    .orElseGet(() -> new CategoryCode(mapping.code(), category));
-            code.setCategory(category);
-            codes.save(code);
+            Category category = categoryByPath.computeIfAbsent(mapping.path(), categories::findOrCreatePath);
+            if (category != null) categories.mapCode(mapping.code(), category);
         }
 
         for (ImportRow staged : batch.getRows()) {
             ParsedRow row = json.readValue(staged.getNormalized(), ParsedRow.class);
-            ExpenseEntry entry = new ExpenseEntry(row.type(), row.amount(), LocalDate.parse(row.date()));
-            entry.setCategory(categoryForPath(row.categoryPath(), categoryByPath));
-            entry.setRecipient(row.recipient());
-            entry.setNote(row.note());
-            entry.setTags(row.tags());
-            entry.setSourceCode(row.sourceCode());
-            entry.setImportBatch(batch);
-            entry.setSourceRow(row.rowNumber());
+            ExpenseEntry entry = new ExpenseEntry(row.type(), row.amount(), LocalDate.parse(row.date()),
+                    categoryByPath.computeIfAbsent(row.categoryPath(), categories::findOrCreatePath),
+                    row.recipient(), row.note(), row.tags(), row.sourceCode());
+            entry.importedFrom(batch, row.rowNumber());
             expenses.save(entry);
         }
 
         batch.markCommitted(clock.instant());
         return BatchSummary.of(batch);
-    }
-
-    /** Walks the path from the root, creating each missing level at the end of its siblings. */
-    private Category categoryForPath(List<String> path, Map<String, Category> cache) {
-        if (path.isEmpty()) return null;
-        String key = String.join(PATH_SEPARATOR, path);
-        Category cached = cache.get(key);
-        if (cached != null) return cached;
-
-        Category current = null;
-        for (String name : path) {
-            UUID parentId = current == null ? null : current.getId();
-            Category parent = current;
-            current = categories.findChild(parentId, name).orElseGet(() ->
-                    categories.saveAndFlush(new Category(name, parent, (int) categories.countSiblings(parentId))));
-        }
-        cache.put(key, current);
-        return current;
-    }
-
-    private ImportBatch batch(UUID id) {
-        return batches.findById(id)
-                .orElseThrow(() -> ApiException.notFound("import_not_found", "The import no longer exists."));
     }
 
     static String sha256(byte[] bytes) {

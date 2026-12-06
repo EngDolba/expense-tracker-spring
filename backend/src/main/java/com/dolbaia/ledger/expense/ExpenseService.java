@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.dolbaia.ledger.category.CategoryService;
 import com.dolbaia.ledger.category.CategoryView;
-import com.dolbaia.ledger.common.ApiException;
 import com.dolbaia.ledger.common.Text;
 import com.dolbaia.ledger.rule.CategorizationRule;
 import com.dolbaia.ledger.rule.CategorizationRuleRepository;
@@ -66,19 +65,12 @@ public class ExpenseService {
             tags = Text.union(tags, rule.map(RuleMatcher.Rule::tags).orElse(List.of()));
         }
 
-        ExpenseEntry entry = new ExpenseEntry(form.type(), form.amount(), form.date());
-        entry.setCategory(categories.findOptional(categoryId));
-        entry.setRecipient(form.recipient());
-        entry.setNote(form.note());
-        entry.setSourceCode(form.sourceCode());
-        entry.setTags(tags);
-        return ExpenseView.of(entries.save(entry));
+        return ExpenseView.of(entries.save(new ExpenseEntry(form.type(), form.amount(), form.date(),
+                categories.findOptional(categoryId), form.recipient(), form.note(), tags, form.sourceCode())));
     }
 
     @Transactional
     public void delete(UUID id) {
-        ExpenseEntry entry = entries.findById(id)
-                .orElseThrow(() -> ApiException.notFound("expense_not_found", "The entry no longer exists."));
-        entries.delete(entry);
+        entries.delete(entries.require(id));
     }
 }

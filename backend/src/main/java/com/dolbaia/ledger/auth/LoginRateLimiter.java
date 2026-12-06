@@ -6,7 +6,6 @@ import java.time.Instant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +47,7 @@ public class LoginRateLimiter {
                         >= MAX_FAILURES_PER_IP;
         if (blocked) {
             log.warn("Login blocked by rate limit: username={} ip={}", printable(username), ipAddress);
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "too_many_attempts",
+            throw ApiException.tooManyRequests("too_many_attempts",
                     "Too many failed sign-in attempts. Try again in a few minutes.");
         }
     }

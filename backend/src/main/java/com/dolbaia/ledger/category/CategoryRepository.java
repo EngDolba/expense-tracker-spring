@@ -4,10 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-public interface CategoryRepository extends JpaRepository<Category, UUID> {
+import com.dolbaia.ledger.common.LedgerRepository;
+
+public interface CategoryRepository extends LedgerRepository<Category> {
 
     @Query("select c from Category c where c.archived = false order by c.sortOrder, c.name")
     List<Category> findActive();
@@ -29,5 +30,9 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
         return parentId == null
                 ? findFirstByParentIsNullAndNameOrderByCreatedAt(name)
                 : findFirstByParent_IdAndNameOrderByCreatedAt(parentId, name);
+    }
+
+    default Category require(UUID id) {
+        return require(id, "category_not_found", "The category no longer exists.");
     }
 }

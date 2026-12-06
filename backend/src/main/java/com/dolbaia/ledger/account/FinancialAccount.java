@@ -42,5 +42,4 @@ public class FinancialAccount extends BaseEntity {
     public String getCurrency() { return currency; }
     public BigDecimal getOpeningBalance() { return openingBalance; }
     public boolean isArchived() { return archived; }
-    public void setArchived(boolean archived) { this.archived = archived; }
 }

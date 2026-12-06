@@ -20,7 +20,7 @@ import com.dolbaia.ledger.common.BaseEntity;
 /** One exercise of an active workout: its sets, and once wrapped up, its rating and next target. */
 @Entity
 @Table(name = "active_workout_exercise")
-public class ActiveWorkoutExercise extends BaseEntity implements FitnessRules.SupersetSlot {
+public class ActiveWorkoutExercise extends BaseEntity implements Supersets.Slot {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "active_workout_id", nullable = false)
@@ -71,18 +71,18 @@ public class ActiveWorkoutExercise extends BaseEntity implements FitnessRules.Su
 
     protected ActiveWorkoutExercise() {}
 
+    /** A slot of the session; {@link #target} picks the variation and target. */
     public ActiveWorkoutExercise(ActiveWorkout activeWorkout, PlanExercise planExercise, Exercise exercise,
-                                 ExerciseVariation variation, int sortOrder, Integer supersetGroup) {
+                                 int sortOrder, Integer supersetGroup) {
         this.activeWorkout = activeWorkout;
         this.planExercise = planExercise;
         this.exercise = exercise;
-        this.variation = variation;
         this.sortOrder = sortOrder;
         this.supersetGroup = supersetGroup;
     }
 
     /** Points the exercise at a target; the sets are (re)seeded separately. */
-    public void target(ExerciseVariation variation, FitnessRules.Target target) {
+    public void target(ExerciseVariation variation, Target target) {
         this.variation = variation;
         this.targetWeight = target.weight();
         this.targetReps = target.reps();
@@ -113,7 +113,7 @@ public class ActiveWorkoutExercise extends BaseEntity implements FitnessRules.Su
     public Exercise getExercise() { return exercise; }
     public ExerciseVariation getVariation() { return variation; }
     public int getSortOrder() { return sortOrder; }
-    public Integer getSupersetGroup() { return supersetGroup; }
+    @Override public Integer getSupersetGroup() { return supersetGroup; }
     public BigDecimal getTargetWeight() { return targetWeight; }
     public int getTargetReps() { return targetReps; }
     public Integer getPerceivedEffort() { return perceivedEffort; }
@@ -122,9 +122,4 @@ public class ActiveWorkoutExercise extends BaseEntity implements FitnessRules.Su
     public Integer getNextSets() { return nextSets; }
     public Instant getWrappedUpAt() { return wrappedUpAt; }
     public List<ActiveWorkoutSet> getSets() { return sets; }
-
-    @Override
-    public Integer supersetGroup() {
-        return supersetGroup;
-    }
 }

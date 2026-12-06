@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.dolbaia.ledger.common.ApiException;
 import com.dolbaia.ledger.common.Money;
-import com.dolbaia.ledger.common.Money.Movement;
 
 /**
  * Generic financial accounts. Balances come only from an account's opening
@@ -42,7 +41,12 @@ public class AccountService {
                               BigDecimal openingBalance, boolean archived, BigDecimal balance,
                               List<EventView> events, Instant createdAt) {}
 
-    public record RateView(UUID id, String currency, LocalDate date, BigDecimal gelRate) {}
+    public record RateView(UUID id, String currency, LocalDate date, BigDecimal gelRate) {
+
+        static RateView of(ExchangeRate rate) {
+            return new RateView(rate.getId(), rate.getCurrency(), rate.getDate(), rate.getGelRate());
+        }
+    }
 
     public record AccountsPage(List<AccountView> accounts, List<RateView> rates) {}
 
@@ -75,14 +79,14 @@ public class AccountService {
                     balance(account, own), own.stream().map(EventView::of).toList(), account.getCreatedAt());
         }).toList();
 
-        return new AccountsPage(views, rates.findAllLatestFirst().stream()
-                .map(rate -> new RateView(rate.getId(), rate.getCurrency(), rate.getDate(), rate.getGelRate()))
-                .toList());
+        return new AccountsPage(views, rates.findAllLatestFirst().stream().map(RateView::of).toList());
     }
 
+    /** The opening balance plus the account's own events; nothing else posts to an account. */
     static BigDecimal balance(FinancialAccount account, List<AccountEvent> own) {
-        return Money.accountBalance(account.getOpeningBalance(),
-                own.stream().map(event -> new Movement<>(event.getType(), event.getAmount())).toList());
+        BigDecimal total = Money.orZero(account.getOpeningBalance());
+        for (AccountEvent event : own) total = total.add(event.getType().impact(event.getAmount()));
+        return total;
     }
 
     @Transactional
@@ -100,7 +104,7 @@ public class AccountService {
         if (type != AccountEventType.ADJUSTMENT && amount.signum() <= 0) {
             throw ApiException.badRequest("amount_not_positive", "Account movement amounts must be positive.");
         }
-        return EventView.of(events.save(new AccountEvent(account(accountId), type, amount, date, note)));
+        return EventView.of(events.save(new AccountEvent(accounts.require(accountId), type, amount, date, note)));
     }
 
     /**
@@ -113,24 +117,19 @@ public class AccountService {
         if (fromAccountId.equals(toAccountId)) {
             throw ApiException.badRequest("same_account", "Transfer accounts must be different.");
         }
-        FinancialAccount from = account(fromAccountId);
-        FinancialAccount to = account(toAccountId);
+        FinancialAccount from = accounts.require(fromAccountId);
+        FinancialAccount to = accounts.require(toAccountId);
         UUID group = UUID.randomUUID();
-
-        AccountEvent out = new AccountEvent(from, AccountEventType.TRANSFER_OUT, fromAmount, date, note);
-        out.setCounterpartyAccount(to);
-        out.setTransferGroupId(group);
-        AccountEvent in = new AccountEvent(to, AccountEventType.TRANSFER_IN, toAmount, date, note);
-        in.setCounterpartyAccount(from);
-        in.setTransferGroupId(group);
-        events.saveAll(List.of(out, in));
+        events.saveAll(List.of(
+                new AccountEvent(from, AccountEventType.TRANSFER_OUT, fromAmount, date, note, to, group),
+                new AccountEvent(to, AccountEventType.TRANSFER_IN, toAmount, date, note, from, group)));
         return group;
     }
 
     /** Books the difference to the actual balance as one ADJUSTMENT, if there is any. */
     @Transactional
     public BigDecimal reconcile(UUID accountId, BigDecimal actualBalance, LocalDate date, String note) {
-        FinancialAccount account = account(accountId);
+        FinancialAccount account = accounts.require(accountId);
         BigDecimal delta = actualBalance.subtract(balance(account, events.findByAccountId(accountId)));
         if (delta.abs().compareTo(RECONCILE_TOLERANCE) >= 0) {
             events.save(new AccountEvent(account, AccountEventType.ADJUSTMENT, delta, date,
@@ -144,12 +143,6 @@ public class AccountService {
         ExchangeRate rate = rates.findByCurrencyAndDate(currency, date)
                 .orElseGet(() -> new ExchangeRate(currency, date, gelRate));
         rate.setGelRate(gelRate);
-        rate = rates.save(rate);
-        return new RateView(rate.getId(), rate.getCurrency(), rate.getDate(), rate.getGelRate());
-    }
-
-    private FinancialAccount account(UUID id) {
-        return accounts.findById(id)
-                .orElseThrow(() -> ApiException.notFound("account_not_found", "The account no longer exists."));
+        return RateView.of(rates.save(rate));
     }
 }

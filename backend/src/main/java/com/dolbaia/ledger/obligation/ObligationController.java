@@ -2,11 +2,9 @@ package com.dolbaia.ledger.obligation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -22,7 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.dolbaia.ledger.common.IdResponse;
 import com.dolbaia.ledger.common.Ids;
+import com.dolbaia.ledger.common.MoneyAmount;
 import com.dolbaia.ledger.common.Text;
 
 @RestController
@@ -38,7 +38,7 @@ public class ObligationController {
             @NotBlank String partyId,
             String caseId,
             @NotNull ObligationType type,
-            @NotNull @Positive @Digits(integer = 16, fraction = 2) BigDecimal amount,
+            @NotNull @Positive @MoneyAmount BigDecimal amount,
             @NotNull LocalDate date,
             String categoryId,
             @Size(max = 2000) String note,
@@ -57,14 +57,14 @@ public class ObligationController {
 
     @PostMapping("/parties")
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, UUID> createParty(@Valid @RequestBody PartyForm form) {
-        return Map.of("id", service.createParty(form.name().trim(), Text.clean(form.note())));
+    IdResponse createParty(@Valid @RequestBody PartyForm form) {
+        return new IdResponse(service.createParty(form.name().trim(), Text.clean(form.note())));
     }
 
     @PostMapping("/cases")
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, UUID> createCase(@Valid @RequestBody CaseForm form) {
-        return Map.of("id", service.createCase(Ids.required(form.partyId()), form.name().trim(),
+    IdResponse createCase(@Valid @RequestBody CaseForm form) {
+        return new IdResponse(service.createCase(Ids.required(form.partyId()), form.name().trim(),
                 Text.clean(form.note())));
     }
 

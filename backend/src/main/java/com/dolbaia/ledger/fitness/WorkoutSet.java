@@ -13,7 +13,7 @@ import com.dolbaia.ledger.common.BaseEntity;
 
 @Entity
 @Table(name = "workout_set")
-public class WorkoutSet extends BaseEntity implements FitnessRules.LoggedSet {
+public class WorkoutSet extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "workout_exercise_id", nullable = false)
@@ -41,6 +41,8 @@ public class WorkoutSet extends BaseEntity implements FitnessRules.LoggedSet {
     public BigDecimal getWeight() { return weight; }
     public int getReps() { return reps; }
 
-    @Override public BigDecimal weight() { return weight; }
-    @Override public int reps() { return reps; }
+    /** The load moved: weight x reps, zero for a zero-load set. */
+    public BigDecimal volume() {
+        return weight.multiply(BigDecimal.valueOf(reps));
+    }
 }

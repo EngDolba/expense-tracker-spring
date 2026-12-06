@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCategoryTree,
-  canMoveCategory,
   descendantIds,
+  parentChoices,
 } from "@/lib/categories";
 
 const categories = [
@@ -27,9 +27,7 @@ describe("category hierarchy", () => {
   });
 
   it("prevents moving a category into itself or a descendant", () => {
-    expect(canMoveCategory(categories, "food", "food")).toBe(false);
-    expect(canMoveCategory(categories, "food", "lunch")).toBe(false);
-    expect(canMoveCategory(categories, "food", "travel")).toBe(true);
-    expect(canMoveCategory(categories, "food", null)).toBe(true);
+    expect(parentChoices(categories, "food").map((category) => category.id)).toEqual(["travel"]);
+    expect(parentChoices(categories, "lunch").map((category) => category.id)).toEqual(["food", "dining", "travel"]);
   });
 });

@@ -4,6 +4,8 @@
  * into ApiError.
  */
 
+import { readCookie } from "@/lib/cookies";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -18,13 +20,6 @@ export class ApiError extends Error {
 
 const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
-
-function readCookie(name: string) {
-  const match = document.cookie
-    .split("; ")
-    .find((part) => part.startsWith(`${name}=`));
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
-}
 
 let csrfRequest: Promise<unknown> | null = null;
 

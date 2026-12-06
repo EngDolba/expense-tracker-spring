@@ -13,7 +13,7 @@ public class DashboardController {
     }
 
     @GetMapping("/api/dashboard")
-    DashboardService.Dashboard dashboard() {
+    Dashboard dashboard() {
         return service.dashboard();
     }
 }

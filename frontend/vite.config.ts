@@ -10,10 +10,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": src(""),
-      // The components were written for Next.js; these shims map its Link and
-      // navigation hooks onto React Router so the component code is unchanged.
-      "next/link": src("shims/next-link.tsx"),
-      "next/navigation": src("shims/next-navigation.ts"),
     },
   },
   server: {

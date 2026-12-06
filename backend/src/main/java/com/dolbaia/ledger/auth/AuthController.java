@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,8 +53,7 @@ public class AuthController {
 
         if (!credentials.verify(username, body.password())) {
             rateLimiter.recordFailure(username, ip);
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_credentials",
-                    "The username or password is incorrect.");
+            throw ApiException.unauthorized("invalid_credentials", "The username or password is incorrect.");
         }
 
         rateLimiter.recordSuccess(username, ip);

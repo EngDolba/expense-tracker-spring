@@ -11,14 +11,15 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
  * Local development without installing PostgreSQL: starts an embedded one and
  * the app against it on :8080. Run with `./mvnw spring-boot:test-run`, then
  * `pnpm dev` in ../frontend. Sign in as dev / dev unless APP_USERNAME is set.
- * Data is lost on exit.
+ * PostgreSQL gets a free port of its own each run, so a server left behind by
+ * an earlier run is never silently reused. Data is lost on exit.
  */
 public final class DevServer {
 
     private DevServer() {}
 
     public static void main(String[] args) throws IOException {
-        EmbeddedPostgres postgres = EmbeddedPostgres.builder().setPort(54329).start();
+        EmbeddedPostgres postgres = EmbeddedPostgres.builder().start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
                 postgres.close();

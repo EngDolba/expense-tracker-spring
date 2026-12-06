@@ -101,35 +101,22 @@ public class ObligationService {
 
     @Transactional
     public UUID createCase(UUID partyId, String name, String note) {
-        return cases.save(new ObligationCase(party(partyId), name, note)).getId();
+        return cases.save(new ObligationCase(parties.require(partyId), name, note)).getId();
     }
 
     @Transactional
     public EntryView createEntry(NewEntry form) {
-        ObligationParty party = party(form.partyId());
-        ObligationCase item = null;
-        if (form.caseId() != null) {
-            item = cases.findById(form.caseId())
-                    .orElseThrow(() -> ApiException.notFound("case_not_found", "The case no longer exists."));
-            if (!item.getParty().getId().equals(party.getId())) {
-                throw ApiException.badRequest("case_party_mismatch", "The case belongs to another party.");
-            }
+        ObligationParty party = parties.require(form.partyId());
+        ObligationCase item = form.caseId() == null ? null : cases.require(form.caseId());
+        if (item != null && !item.getParty().getId().equals(party.getId())) {
+            throw ApiException.badRequest("case_party_mismatch", "The case belongs to another party.");
         }
-        ObligationEntry entry = new ObligationEntry(party, item, form.type(), form.amount(), form.date());
-        entry.setCategory(categories.findOptional(form.categoryId()));
-        entry.setNote(form.note());
-        entry.setTags(form.tags());
-        return view(entries.save(entry));
+        return view(entries.save(new ObligationEntry(party, item, form.type(), form.amount(), form.date(),
+                categories.findOptional(form.categoryId()), form.note(), form.tags())));
     }
 
     @Transactional
     public void deleteEntry(UUID id) {
-        entries.delete(entries.findById(id)
-                .orElseThrow(() -> ApiException.notFound("obligation_not_found", "The entry no longer exists.")));
-    }
-
-    private ObligationParty party(UUID id) {
-        return parties.findById(id)
-                .orElseThrow(() -> ApiException.notFound("party_not_found", "The party no longer exists."));
+        entries.delete(entries.require(id));
     }
 }

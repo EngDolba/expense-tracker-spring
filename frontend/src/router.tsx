@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router";
+import { NotFoundPage } from "@/components/layout/page-states";
 import { setUnauthenticatedHandler } from "@/lib/api";
 import { setNavigator } from "@/lib/navigation";
 import { queryClient } from "@/lib/query-client";
@@ -12,7 +13,6 @@ import ActiveWorkoutPage from "@/pages/fitness/workouts/detail";
 import ImportsPage from "@/pages/imports";
 import ImportDetailPage from "@/pages/imports/detail";
 import LoginPage from "@/pages/login";
-import { NotFoundPage } from "@/pages/not-found";
 import ObligationsPage from "@/pages/obligations";
 
 export const router = createBrowserRouter([

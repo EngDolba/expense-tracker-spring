@@ -18,11 +18,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import com.dolbaia.ledger.imports.WorkbookParser;
-
 /**
  * Every error leaves the API as an RFC 7807 problem with a {@code code}
- * property the frontend translates.
+ * property the frontend translates. SecurityConfig routes its 401 and 403
+ * through here too, so they have the same body.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -32,11 +31,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApi(ApiException exception) {
         return problem(exception.getStatus(), exception.getCode(), exception.getMessage());
-    }
-
-    @ExceptionHandler(WorkbookParser.InvalidWorkbookException.class)
-    ProblemDetail handleWorkbook(WorkbookParser.InvalidWorkbookException exception) {
-        return problem(HttpStatus.BAD_REQUEST, "invalid_workbook", exception.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -74,7 +68,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return response;
     }
 
-    static ProblemDetail problem(HttpStatusCode status, String code, String message) {
+    private static ProblemDetail problem(HttpStatusCode status, String code, String message) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(status, message);
         detail.setProperty("code", code);
         return detail;

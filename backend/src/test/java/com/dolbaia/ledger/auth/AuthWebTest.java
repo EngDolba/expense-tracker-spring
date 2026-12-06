@@ -24,7 +24,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -95,7 +94,7 @@ class AuthWebTest {
 
     @Test
     void rateLimitedLoginsNeverCheckThePassword() throws Exception {
-        doThrow(new ApiException(HttpStatus.TOO_MANY_REQUESTS, "too_many_attempts", "Slow down."))
+        doThrow(ApiException.tooManyRequests("too_many_attempts", "Slow down."))
                 .when(rateLimiter).check(anyString(), anyString());
 
         mvc.perform(post("/api/auth/login").with(Xsrf.token(mvc))
@@ -120,7 +119,8 @@ class AuthWebTest {
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON).content(login("ledger-user", "correct horse")))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("forbidden"));
+                .andExpect(jsonPath("$.code").value("forbidden"))
+                .andExpect(jsonPath("$.detail").value("The request was refused. Reload the page and try again."));
     }
 
     @Test
@@ -136,6 +136,9 @@ class AuthWebTest {
     void apiNeedsASession() throws Exception {
         mvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Content-Type", "application/problem+json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.detail").value("Sign in to continue."))
                 .andExpect(jsonPath("$.code").value("unauthenticated"));
     }
 

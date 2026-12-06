@@ -15,7 +15,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
 import com.dolbaia.ledger.expense.ExpenseType;
-import com.dolbaia.ledger.imports.WorkbookParser.InvalidWorkbookException;
 import com.dolbaia.ledger.imports.WorkbookParser.ParsedWorkbook;
 import com.dolbaia.ledger.imports.WorkbookParser.Summary;
 

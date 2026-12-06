@@ -1,38 +1,21 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useStore } from "@/lib/external-store";
 
 /** Errors from form actions, shown above the page until dismissed. */
 export type Notice = { id: number; message: string };
 
-let notices: Notice[] = [];
+const notices = createStore<Notice[]>([]);
 let nextId = 1;
-const listeners = new Set<() => void>();
-
-function emit() {
-  listeners.forEach((listener) => listener());
-}
 
 export function notifyError(message: string) {
-  notices = [...notices, { id: nextId++, message }];
-  emit();
+  notices.set([...notices.get(), { id: nextId++, message }]);
 }
 
 export function dismissNotice(id: number) {
-  notices = notices.filter((notice) => notice.id !== id);
-  emit();
+  notices.set(notices.get().filter((notice) => notice.id !== id));
 }
 
 export function clearNotices() {
-  if (!notices.length) return;
-  notices = [];
-  emit();
+  if (notices.get().length) notices.set([]);
 }
 
-export function useNotices() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => notices,
-  );
-}
+export const useNotices = () => useStore(notices);

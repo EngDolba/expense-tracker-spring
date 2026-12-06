@@ -12,10 +12,6 @@ public interface HasTarget {
     Integer getRecommendedSets();
     void setRecommendedSets(Integer sets);
 
-    default FitnessRules.TargetSource targetSource() {
-        return new FitnessRules.TargetSource(getRecommendedWeight(), getRecommendedReps(), getRecommendedSets());
-    }
-
     default void applyNextTarget(BigDecimal weight, int reps, Integer sets) {
         setRecommendedWeight(weight);
         setRecommendedReps(reps);

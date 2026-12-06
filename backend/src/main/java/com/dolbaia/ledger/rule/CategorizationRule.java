@@ -54,7 +54,6 @@ public class CategorizationRule extends BaseEntity {
     public List<String> getTags() { return tags; }
     public int getPriority() { return priority; }
     public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
     public RuleMatcher.Rule toRule() {
         return new RuleMatcher.Rule(getId(), keyword, category == null ? null : category.getId(),

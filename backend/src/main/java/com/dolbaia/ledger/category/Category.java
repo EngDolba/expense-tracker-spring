@@ -40,7 +40,6 @@ public class Category extends BaseEntity {
     public Category getParent() { return parent; }
     public void setParent(Category parent) { this.parent = parent; }
     public int getSortOrder() { return sortOrder; }
-    public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     public boolean isArchived() { return archived; }
     public void setArchived(boolean archived) { this.archived = archived; }
 

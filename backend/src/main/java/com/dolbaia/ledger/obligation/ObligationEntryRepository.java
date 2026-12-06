@@ -6,10 +6,11 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-public interface ObligationEntryRepository extends JpaRepository<ObligationEntry, UUID> {
+import com.dolbaia.ledger.common.LedgerRepository;
+
+public interface ObligationEntryRepository extends LedgerRepository<ObligationEntry> {
 
     @EntityGraph(attributePaths = {"party", "obligationCase", "category"})
     @Query("select e from ObligationEntry e order by e.date desc, e.createdAt desc")
@@ -25,5 +26,9 @@ public interface ObligationEntryRepository extends JpaRepository<ObligationEntry
     interface PartyOutstanding {
         UUID getPartyId();
         BigDecimal getOutstanding();
+    }
+
+    default ObligationEntry require(UUID id) {
+        return require(id, "obligation_not_found", "The entry no longer exists.");
     }
 }

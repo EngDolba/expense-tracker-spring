@@ -30,5 +30,4 @@ public class ObligationParty extends BaseEntity {
     public String getName() { return name; }
     public String getNote() { return note; }
     public boolean isArchived() { return archived; }
-    public void setArchived(boolean archived) { this.archived = archived; }
 }

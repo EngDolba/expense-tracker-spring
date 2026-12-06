@@ -46,7 +46,7 @@ public class CategoryService {
     /** Renames and/or moves a category; it may not move under itself or its own descendants. */
     @Transactional
     public CategoryView update(UUID id, String name, UUID parentId) {
-        Category category = find(id);
+        Category category = categories.require(id);
         List<CategoryTree.Node> all = categories.findAll().stream().map(c -> CategoryView.of(c).node()).toList();
         if (!CategoryTree.canMove(all, id, parentId)) {
             throw ApiException.badRequest("category_cycle",
@@ -59,16 +59,35 @@ public class CategoryService {
 
     @Transactional
     public void archive(UUID id) {
-        find(id).setArchived(true);
-    }
-
-    public Category find(UUID id) {
-        return categories.findById(id)
-                .orElseThrow(() -> ApiException.notFound("category_not_found", "The category no longer exists."));
+        categories.require(id).setArchived(true);
     }
 
     /** The category for an optional id, or null. */
     public Category findOptional(UUID id) {
-        return id == null ? null : find(id);
+        return id == null ? null : categories.require(id);
+    }
+
+    /**
+     * The category at {@code path} (names from the root down), creating each
+     * missing level at the end of its siblings; null for an empty path.
+     */
+    @Transactional
+    public Category findOrCreatePath(List<String> path) {
+        Category current = null;
+        for (String name : path) {
+            Category parent = current;
+            UUID parentId = parent == null ? null : parent.getId();
+            current = categories.findChild(parentId, name).orElseGet(() ->
+                    categories.saveAndFlush(new Category(name, parent, (int) categories.countSiblings(parentId))));
+        }
+        return current;
+    }
+
+    /** Points a workbook category code at a category, adding the code if it is new. */
+    @Transactional
+    public void mapCode(String code, Category category) {
+        CategoryCode mapping = codes.findByCode(code).orElseGet(() -> new CategoryCode(code, category));
+        mapping.setCategory(category);
+        codes.save(mapping);
     }
 }

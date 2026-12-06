@@ -64,27 +64,33 @@ public class ExpenseEntry extends BaseEntity {
 
     protected ExpenseEntry() {}
 
-    public ExpenseEntry(ExpenseType type, BigDecimal amount, LocalDate date) {
+    /** Every entry is built here, whether typed in or committed from an import. */
+    public ExpenseEntry(ExpenseType type, BigDecimal amount, LocalDate date, Category category, String recipient,
+                        String note, List<String> tags, String sourceCode) {
         this.type = type;
         this.amount = amount;
         this.date = date;
+        this.category = category;
+        this.recipient = recipient;
+        this.note = note;
+        this.tags = new ArrayList<>(tags);
+        this.sourceCode = sourceCode;
+    }
+
+    /** Records which import row the entry was committed from. */
+    public void importedFrom(ImportBatch importBatch, int sourceRow) {
+        this.importBatch = importBatch;
+        this.sourceRow = sourceRow;
     }
 
     public ExpenseType getType() { return type; }
     public BigDecimal getAmount() { return amount; }
     public LocalDate getDate() { return date; }
     public Category getCategory() { return category; }
-    public void setCategory(Category category) { this.category = category; }
     public String getRecipient() { return recipient; }
-    public void setRecipient(String recipient) { this.recipient = recipient; }
     public String getNote() { return note; }
-    public void setNote(String note) { this.note = note; }
     public List<String> getTags() { return tags; }
-    public void setTags(List<String> tags) { this.tags = new ArrayList<>(tags); }
     public String getSourceCode() { return sourceCode; }
-    public void setSourceCode(String sourceCode) { this.sourceCode = sourceCode; }
     public ImportBatch getImportBatch() { return importBatch; }
-    public void setImportBatch(ImportBatch importBatch) { this.importBatch = importBatch; }
     public Integer getSourceRow() { return sourceRow; }
-    public void setSourceRow(Integer sourceRow) { this.sourceRow = sourceRow; }
 }

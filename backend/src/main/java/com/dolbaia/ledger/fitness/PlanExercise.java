@@ -15,7 +15,7 @@ import com.dolbaia.ledger.common.BaseEntity;
  */
 @Entity
 @Table(name = "plan_exercise")
-public class PlanExercise extends BaseEntity implements FitnessRules.SupersetSlot {
+public class PlanExercise extends BaseEntity implements Supersets.Slot {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "plan_day_id", nullable = false)
@@ -52,11 +52,6 @@ public class PlanExercise extends BaseEntity implements FitnessRules.SupersetSlo
     public int getSortOrder() { return sortOrder; }
     public int getSetCount() { return setCount; }
     public String getNote() { return note; }
-    public Integer getSupersetGroup() { return supersetGroup; }
+    @Override public Integer getSupersetGroup() { return supersetGroup; }
     public void setSupersetGroup(Integer supersetGroup) { this.supersetGroup = supersetGroup; }
-
-    @Override
-    public Integer supersetGroup() {
-        return supersetGroup;
-    }
 }

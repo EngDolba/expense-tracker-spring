@@ -1,118 +1,101 @@
-import Link from "next/link";
-import { FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
-import { ActivitySpine, DatabaseNotice, PageHeader, WarningNotice } from "@/components/ui";
-import { useSearchParams } from "react-router";
-import { uploadWorkbookAction } from "@/app/actions";
-import { useDictionary } from "@/lib/i18n";
+import { ArrowRight, FileSpreadsheet, ShieldCheck } from "lucide-react";
+import { Link } from "react-router";
+import { FileDrop } from "@/components/finance/file-drop";
+import { DatabaseNotice, PageLoading } from "@/components/layout/page-states";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { IconTile } from "@/components/ui/icon-tile";
+import { PageColumns, Stack } from "@/components/ui/layout";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Metric } from "@/components/ui/stat-card";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { uploadWorkbookAction } from "@/lib/actions/finance";
+import { useCopy } from "@/lib/i18n";
 import { useImportBatches } from "@/lib/queries";
 import { useTitle } from "@/lib/use-title";
-import { PageLoading } from "@/pages/not-found";
+import { importsCopy } from "@/pages/imports/copy";
 
 export default function ImportsPage() {
   useTitle("Import");
-  const { locale, t } = useDictionary();
-  const [searchParams] = useSearchParams();
-  const params = { error: searchParams.get("error") ?? undefined };
+  const t = useCopy(importsCopy);
   const { data: batches, loading, unavailable } = useImportBatches();
   if (loading) return <PageLoading />;
-  const stagedCount = batches.filter((batch) => batch.status === "STAGED").length;
-  const committedCount = batches.filter((batch) => batch.status === "COMMITTED").length;
+  const count = (status: string) => batches.filter((batch) => batch.status === status).length;
 
   return (
     <>
-      <PageHeader
-        eyebrow="XLDR · XLSX · XLSM"
-        title={t.imports}
-        description={
-          locale === "ka"
-            ? "ფაილი მუშავდება სერვერზე, მაკროები არასოდეს სრულდება და ფინანსური მონაცემები Git-ში არ ხვდება."
-            : "Files are processed server-side, macros never execute, and financial rows never enter Git."
-        }
-      />
+      <PageHeader eyebrow="XLDR · XLSX · XLSM" title={t.imports} description={t.description} />
       {unavailable ? <DatabaseNotice /> : null}
-      {params.error ? <div className="mt-4"><WarningNotice>{params.error}</WarningNotice></div> : null}
-      <section className="import-spine" aria-label={locale === "ka" ? "იმპორტის დინება" : "Import workflow"}>
-        <ActivitySpine
-          label={locale === "ka" ? "ეტაპი 01" : "Stage 01"}
-          value={locale === "ka" ? "ატვირთვა" : "Upload"}
-          detail={locale === "ka" ? "სამუშაო წიგნი" : "Workbook intake"}
-          tone="blue"
-        />
-        <ActivitySpine
-          label={locale === "ka" ? "ეტაპი 02" : "Stage 02"}
-          value={String(stagedCount)}
-          detail={locale === "ka" ? "გადახედვას ელოდება" : "Awaiting review"}
-          tone="amber"
-        />
-        <ActivitySpine
-          label={locale === "ka" ? "ეტაპი 03" : "Stage 03"}
-          value={String(committedCount)}
-          detail={locale === "ka" ? "დადასტურებული პარტიები" : "Committed batches"}
-        />
-      </section>
-      <div className="dashboard-grid import-layout mt-4">
-        <section className="panel import-stage">
-          <div className="panel-header">
-            <div>
-              <h2>{locale === "ka" ? "სამუშაო წიგნის ატვირთვა" : "Upload workbook"}</h2>
-              <p>{locale === "ka" ? "მაქსიმუმ 10 MB · .xlsx ან .xlsm" : "Maximum 10 MB · .xlsx or .xlsm"}</p>
-            </div>
-            <Upload size={20} />
-          </div>
-          <form action={uploadWorkbookAction}>
-            <label className="field field-full">
-              <span>{locale === "ka" ? "Excel ფაილი" : "Excel file"}</span>
-              <input name="workbook" type="file" accept=".xlsx,.xlsm" required />
-            </label>
-            <div className="mt-4">
-              <button className="button button-primary" type="submit">
-                <FileSpreadsheet size={17} />
-                {locale === "ka" ? "წაკითხვა და გადახედვა" : "Parse and preview"}
-              </button>
+
+      <PageColumns>
+        <Stack>
+          <form action={uploadWorkbookAction} className="grid grid-cols-1 gap-5">
+            <FileDrop
+              name="workbook"
+              accept=".xlsx,.xlsm"
+              required
+              label={t.fileLabel}
+              title={t.dropTitle}
+              hint={t.dropHint}
+            />
+            <div className="flex flex-wrap items-center gap-4">
+              <SubmitButton variant="inverse" size="lg" pendingText={t.reading}>
+                <FileSpreadsheet size={18} />
+                {t.parse}
+              </SubmitButton>
+              <p className="flex items-center gap-2 font-mono text-[11px] font-semibold caps text-ink-soft">
+                <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-border bg-mint" />
+                {t.previewFirst}
+              </p>
             </div>
           </form>
-          <div className="status status-success mt-5">
-            <ShieldCheck size={18} />
-            <span>
-              {locale === "ka"
-                ? "იმპორტი ჯერ ინახება დროებით ეტაპად. მონაცემები მთავარ ჟურნალში მხოლოდ თქვენი დადასტურების შემდეგ შევა."
-                : "Imports are staged first. Nothing enters the main ledger until you confirm the preview."}
-            </span>
-          </div>
-        </section>
-        <section className="panel import-history">
-          <div className="panel-header">
-            <div>
-              <h2>{locale === "ka" ? "იმპორტის ისტორია" : "Import history"}</h2>
-              <p>{locale === "ka" ? "SHA-256 იცავს ერთი ფაილის ხელმეორედ ატვირთვისგან" : "SHA-256 prevents accidental duplicate uploads"}</p>
+
+          <Notice kind="success" icon={<ShieldCheck />}>
+            {t.stagedFirst}
+          </Notice>
+
+          <Card aria-label={t.workflow}>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Metric label={t.stage("01")} value={t.upload} detail={t.workbookIntake} tone="sky" />
+              <Metric label={t.stage("02")} value={String(count("STAGED"))} detail={t.awaitingReview} tone="yellow" />
+              <Metric label={t.stage("03")} value={String(count("COMMITTED"))} detail={t.committedBatches} tone="mint" />
             </div>
-          </div>
+          </Card>
+        </Stack>
+
+        <Card>
+          <CardHeader title={t.history} description={t.historyDetail} />
           {batches.length ? (
-            <div className="grid gap-2">
-              {batches.map((batch) => (
-                <Link
-                  className="flex items-center gap-3 rounded-lg border border-black/5 p-3 hover:bg-[var(--ledger-green-soft)]"
-                  href={`/imports/${batch.id}`}
-                  key={batch.id}
-                >
-                  <FileSpreadsheet size={18} />
-                  <div className="min-w-0 flex-1">
-                    <strong className="block truncate">{batch.fileName}</strong>
-                    <span className="meta">
-                      {batch.totalRows} {locale === "ka" ? "სტრიქონი" : "rows"} · {batch.status}
-                    </span>
-                  </div>
-                  <span className={batch.status === "COMMITTED" ? "tag" : "tag tag-amber"}>
-                    {batch.status}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <ul className="grid grid-cols-1 gap-3">
+              {batches.map((batch) => {
+                const tone = batch.status === "COMMITTED" ? "mint" : "yellow";
+                return (
+                  <li key={batch.id}>
+                    <Link
+                      to={`/imports/${batch.id}`}
+                      className="pressable flex items-center gap-3 rounded-md border-2 border-border bg-surface p-3"
+                    >
+                      <IconTile tone={tone} size="sm">
+                        <FileSpreadsheet />
+                      </IconTile>
+                      <div className="min-w-0 flex-1">
+                        <strong className="block truncate font-semibold">{batch.fileName}</strong>
+                        <span className="font-mono text-[11px] text-ink-soft">{t.rows(batch.totalRows)}</span>
+                      </div>
+                      <Badge tone={tone}>{t.status[batch.status]}</Badge>
+                      <ArrowRight size={16} className="shrink-0" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <div className="empty-state">{t.noData}</div>
+            <EmptyState>{t.noData}</EmptyState>
           )}
-        </section>
-      </div>
+        </Card>
+      </PageColumns>
     </>
   );
 }

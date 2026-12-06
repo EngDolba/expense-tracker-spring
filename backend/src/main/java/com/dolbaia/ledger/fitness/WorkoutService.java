@@ -23,19 +23,19 @@ public class WorkoutService {
 
     public record Started(UUID id, boolean resumed) {}
 
-    private final FitnessRepositories.Days days;
-    private final FitnessRepositories.Variations variations;
-    private final FitnessRepositories.History history;
-    private final FitnessRepositories.Sessions sessions;
-    private final FitnessRepositories.Actives actives;
-    private final FitnessRepositories.ActiveExercises activeExercises;
-    private final FitnessRepositories.ActiveSets activeSets;
+    private final WorkoutPlanDayRepository days;
+    private final ExerciseVariationRepository variations;
+    private final WorkoutExerciseRepository history;
+    private final WorkoutSessionRepository sessions;
+    private final ActiveWorkoutRepository actives;
+    private final ActiveWorkoutExerciseRepository activeExercises;
+    private final ActiveWorkoutSetRepository activeSets;
     private final Clock clock;
 
-    public WorkoutService(FitnessRepositories.Days days, FitnessRepositories.Variations variations,
-                          FitnessRepositories.History history, FitnessRepositories.Sessions sessions,
-                          FitnessRepositories.Actives actives, FitnessRepositories.ActiveExercises activeExercises,
-                          FitnessRepositories.ActiveSets activeSets, Clock clock) {
+    public WorkoutService(WorkoutPlanDayRepository days, ExerciseVariationRepository variations,
+                          WorkoutExerciseRepository history, WorkoutSessionRepository sessions,
+                          ActiveWorkoutRepository actives, ActiveWorkoutExerciseRepository activeExercises,
+                          ActiveWorkoutSetRepository activeSets, Clock clock) {
         this.days = days;
         this.variations = variations;
         this.history = history;
@@ -45,8 +45,6 @@ public class WorkoutService {
         this.activeSets = activeSets;
         this.clock = clock;
     }
-
-    record Choice(UUID id, String name, int order) implements FitnessRules.VariationChoice {}
 
     /**
      * Opens a workout for a session. A session already in progress is resumed
@@ -73,16 +71,11 @@ public class WorkoutService {
         for (int order = 0; order < slots.size(); order++) {
             PlanExercise slot = slots.get(order);
             Exercise exercise = slot.getExercise();
-            List<ExerciseVariation> available = exercise.activeVariations();
-            ExerciseVariation variation = FitnessRules.pickNextVariation(
-                            available.stream().map(v -> new Choice(v.getId(), v.getName(), v.getSortOrder())).toList(),
-                            lastVariationBySlot.get(slot.getId()))
-                    .flatMap(choice -> available.stream().filter(v -> v.getId().equals(choice.id())).findFirst())
-                    .orElse(null);
-            FitnessRules.Target target = FitnessRules.resolveExerciseTarget(exercise.targetSource(),
-                    variation == null ? null : variation.targetSource(), slot.getSetCount());
+            ExerciseVariation variation = Rotation.pickNextVariation(exercise.activeVariations(),
+                    lastVariationBySlot.get(slot.getId())).orElse(null);
+            Target target = Target.resolve(exercise, variation, slot.getSetCount());
 
-            ActiveWorkoutExercise entry = new ActiveWorkoutExercise(active, slot, exercise, variation, order,
+            ActiveWorkoutExercise entry = new ActiveWorkoutExercise(active, slot, exercise, order,
                     slot.getSupersetGroup());
             entry.target(variation, target);
             entry.seedSets(target.setCount());
@@ -93,20 +86,18 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public ActiveWorkoutView view(UUID id) {
-        return ActiveWorkoutView.of(active(id));
+        return ActiveWorkoutView.of(actives.require(id));
     }
 
     @Transactional
     public void discard(UUID id) {
-        actives.delete(active(id));
+        actives.delete(actives.require(id));
     }
 
     /** Persists one set as it is entered. */
     @Transactional
     public void saveSet(UUID setId, BigDecimal weight, int reps, boolean completed) {
-        activeSets.findById(setId)
-                .orElseThrow(() -> ApiException.notFound("set_not_found", "That set is no longer in this workout."))
-                .log(weight, reps, completed);
+        activeSets.require(setId).log(weight, reps, completed);
     }
 
     /**
@@ -116,7 +107,7 @@ public class WorkoutService {
      */
     @Transactional
     public ActiveWorkoutView selectVariation(UUID activeExerciseId, UUID variationId) {
-        ActiveWorkoutExercise entry = activeExercise(activeExerciseId);
+        ActiveWorkoutExercise entry = activeExercises.require(activeExerciseId);
         if (entry.getWrappedUpAt() != null) {
             throw ApiException.conflict("exercise_finished", "This exercise is already finished for today.");
         }
@@ -127,8 +118,7 @@ public class WorkoutService {
 
         int planSetCount = entry.getPlanExercise() == null ? entry.getSets().size()
                 : entry.getPlanExercise().getSetCount();
-        FitnessRules.Target target = FitnessRules.resolveExerciseTarget(entry.getExercise().targetSource(),
-                variation == null ? null : variation.targetSource(), planSetCount);
+        Target target = Target.resolve(entry.getExercise(), variation, planSetCount);
         entry.target(variation, target);
 
         if (!entry.wasPerformed()) {
@@ -149,12 +139,12 @@ public class WorkoutService {
      */
     @Transactional
     public void wrapUp(UUID activeExerciseId, int perceivedEffort, BigDecimal nextWeight, int nextReps, int nextSets) {
-        activeExercise(activeExerciseId).wrapUp(perceivedEffort, nextWeight, nextReps, nextSets, clock.instant());
+        activeExercises.require(activeExerciseId).wrapUp(perceivedEffort, nextWeight, nextReps, nextSets, clock.instant());
     }
 
     @Transactional
     public void saveNote(UUID id, String note) {
-        active(id).setNote(note);
+        actives.require(id).setNote(note);
     }
 
     /**
@@ -164,7 +154,7 @@ public class WorkoutService {
      */
     @Transactional
     public UUID complete(UUID id) {
-        ActiveWorkout active = active(id);
+        ActiveWorkout active = actives.require(id);
         List<ActiveWorkoutExercise> performed = active.getExercises().stream()
                 .filter(ActiveWorkoutExercise::wasPerformed)
                 .toList();
@@ -181,7 +171,7 @@ public class WorkoutService {
 
         // Dropping untouched exercises can strand one member of a superset; history
         // stores the pairing as performed, renumbered from 1.
-        List<Integer> groups = FitnessRules.normalizeSupersetGroups(FitnessRules.supersetLinks(performed));
+        List<Integer> groups = Supersets.renumbered(performed);
         WorkoutSession session = new WorkoutSession(active.getPlanDay(), active.getStartedAt(), clock.instant(),
                 active.getNote());
         for (int index = 0; index < performed.size(); index++) {
@@ -193,16 +183,5 @@ public class WorkoutService {
         UUID sessionId = sessions.save(session).getId();
         actives.delete(active);
         return sessionId;
-    }
-
-    private ActiveWorkout active(UUID id) {
-        return actives.findById(id)
-                .orElseThrow(() -> ApiException.notFound("workout_not_found", "This workout is no longer available."));
-    }
-
-    private ActiveWorkoutExercise activeExercise(UUID id) {
-        return activeExercises.findById(id)
-                .orElseThrow(() -> ApiException.notFound("exercise_not_in_workout",
-                        "That exercise is no longer in this workout."));
     }
 }

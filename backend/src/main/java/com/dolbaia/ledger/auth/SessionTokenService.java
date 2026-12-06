@@ -54,10 +54,6 @@ public class SessionTokenService {
         this.clock = clock;
     }
 
-    public Duration duration() {
-        return duration;
-    }
-
     public String create(String username) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()

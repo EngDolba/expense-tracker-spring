@@ -9,8 +9,8 @@ import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.Test;
 
-import com.dolbaia.ledger.fitness.FitnessController.SetForm;
-import com.dolbaia.ledger.fitness.FitnessController.WrapUpForm;
+import com.dolbaia.ledger.fitness.WorkoutController.SetForm;
+import com.dolbaia.ledger.fitness.WorkoutController.WrapUpForm;
 
 /** Port of fitness.test.ts "workout payload schemas". */
 class WorkoutPayloadTest {

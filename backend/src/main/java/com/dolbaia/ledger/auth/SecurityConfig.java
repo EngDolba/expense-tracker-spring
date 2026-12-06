@@ -1,13 +1,9 @@
 package com.dolbaia.ledger.auth;
 
-import java.io.IOException;
-
-import jakarta.servlet.http.HttpServletResponse;
-
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,12 +11,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import com.dolbaia.ledger.common.ApiException;
 
 /**
  * Stateless security: the session is the signed `ledger-session` cookie, CSRF
  * uses the double-submit XSRF-TOKEN cookie the SPA echoes as X-XSRF-TOKEN.
  * Everything under /api needs a session except login, the CSRF bootstrap and
- * the health check; all other paths are the SPA's static files.
+ * the health check; all other paths are the SPA's static files. A refused
+ * request is answered by GlobalExceptionHandler, like every other error.
  */
 @Configuration
 public class SecurityConfig {
@@ -37,7 +37,8 @@ public class SecurityConfig {
             "frame-ancestors 'none'");
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SessionTokenService tokens) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SessionTokenService tokens,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         http
                 // Every request re-authenticates from the cookie, which session management
                 // would treat as a fresh login and rotate the CSRF token each time.
@@ -53,26 +54,19 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/health").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
-                .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, exception) ->
-                                writeProblem(response, 401, "unauthenticated", "Sign in to continue."))
-                        .accessDeniedHandler((request, response, exception) ->
-                                writeProblem(response, 403, "forbidden",
-                                        "The request was refused. Reload the page and try again.")))
+                .exceptionHandling(refusals -> refusals
+                        .authenticationEntryPoint((request, response, exception) -> errors.resolveException(
+                                request, response, null,
+                                ApiException.unauthorized("unauthenticated", "Sign in to continue.")))
+                        .accessDeniedHandler((request, response, exception) -> errors.resolveException(
+                                request, response, null,
+                                ApiException.forbidden("forbidden",
+                                        "The request was refused. Reload the page and try again."))))
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .frameOptions(frame -> frame.deny()));
         return http.build();
-    }
-
-    /** Same problem shape as GlobalExceptionHandler; the strings are constants, so no escaping. */
-    private static void writeProblem(HttpServletResponse response, int status, String code, String detail)
-            throws IOException {
-        response.setStatus(status);
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.getWriter().write("{\"type\":\"about:blank\",\"status\":" + status
-                + ",\"detail\":\"" + detail + "\",\"code\":\"" + code + "\"}");
     }
 }

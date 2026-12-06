@@ -59,12 +59,15 @@ public class ObligationEntry extends BaseEntity {
     protected ObligationEntry() {}
 
     public ObligationEntry(ObligationParty party, ObligationCase obligationCase, ObligationType type,
-                           BigDecimal amount, LocalDate date) {
+                           BigDecimal amount, LocalDate date, Category category, String note, List<String> tags) {
         this.party = party;
         this.obligationCase = obligationCase;
         this.type = type;
         this.amount = amount;
         this.date = date;
+        this.category = category;
+        this.note = note;
+        this.tags = new ArrayList<>(tags);
     }
 
     public ObligationParty getParty() { return party; }
@@ -73,9 +76,6 @@ public class ObligationEntry extends BaseEntity {
     public BigDecimal getAmount() { return amount; }
     public LocalDate getDate() { return date; }
     public Category getCategory() { return category; }
-    public void setCategory(Category category) { this.category = category; }
     public String getNote() { return note; }
-    public void setNote(String note) { this.note = note; }
     public List<String> getTags() { return tags; }
-    public void setTags(List<String> tags) { this.tags = new ArrayList<>(tags); }
 }

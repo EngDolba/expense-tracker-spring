@@ -51,22 +51,26 @@ public class AccountEvent extends BaseEntity {
 
     public AccountEvent(FinancialAccount account, AccountEventType type, BigDecimal amount, LocalDate date,
                         String note) {
+        this(account, type, amount, date, note, null, null);
+    }
+
+    /** One side of a transfer: the other account, and the group both sides share. */
+    public AccountEvent(FinancialAccount account, AccountEventType type, BigDecimal amount, LocalDate date,
+                        String note, FinancialAccount counterpartyAccount, UUID transferGroupId) {
         this.account = account;
         this.type = type;
         this.amount = amount;
         this.date = date;
         this.note = note;
+        this.counterpartyAccount = counterpartyAccount;
+        this.transferGroupId = transferGroupId;
     }
 
     public FinancialAccount getAccount() { return account; }
     public FinancialAccount getCounterpartyAccount() { return counterpartyAccount; }
-    public void setCounterpartyAccount(FinancialAccount counterpartyAccount) {
-        this.counterpartyAccount = counterpartyAccount;
-    }
     public AccountEventType getType() { return type; }
     public BigDecimal getAmount() { return amount; }
     public LocalDate getDate() { return date; }
     public String getNote() { return note; }
     public UUID getTransferGroupId() { return transferGroupId; }
-    public void setTransferGroupId(UUID transferGroupId) { this.transferGroupId = transferGroupId; }
 }

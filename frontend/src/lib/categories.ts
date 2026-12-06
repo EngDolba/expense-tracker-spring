@@ -3,7 +3,6 @@ export type CategoryNode = {
   name: string;
   parentId: string | null;
   order?: number;
-  archived?: boolean;
 };
 
 export type CategoryTreeNode = CategoryNode & {
@@ -56,12 +55,8 @@ export function descendantIds(categories: CategoryNode[], categoryId: string) {
   return descendants;
 }
 
-export function canMoveCategory(
-  categories: CategoryNode[],
-  categoryId: string,
-  nextParentId: string | null,
-) {
-  if (!nextParentId) return true;
-  if (categoryId === nextParentId) return false;
-  return !descendantIds(categories, categoryId).has(nextParentId);
+/** The categories `categoryId` may move under: any but itself and its own descendants. */
+export function parentChoices<T extends CategoryNode>(categories: T[], categoryId: string) {
+  const excluded = descendantIds(categories, categoryId).add(categoryId);
+  return categories.filter((category) => !excluded.has(category.id));
 }
