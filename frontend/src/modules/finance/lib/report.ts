@@ -7,16 +7,15 @@
 import { buildCategoryTree, descendantIds, type CategoryTreeNode } from "@/modules/finance/lib/categories";
 import { rollUpTotals, sumAmounts, totalsByCategory } from "@/modules/finance/lib/ledger";
 import type { Budget, Category, ExpenseEntry, ExpenseType } from "@/modules/finance/types";
+import { isIsoDate, isoDate, type DateRange } from "@/lib/date-range";
 
-export type DateRange = { from: string; to: string };
+export type { DateRange };
 
 export const RANGE_PRESETS = ["month", "quarter", "year", "twelveMonths", "all"] as const;
 export type RangePreset = (typeof RANGE_PRESETS)[number];
 
 /** Where "all time" starts: before anything the ledger holds. */
 const ALL_TIME_START = "2000-01-01";
-
-const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 /** The first day of the month `monthsBack` months before the one `today` is in. */
 function monthStart(today: string, monthsBack: number) {
@@ -44,28 +43,6 @@ export function matchingPreset(range: DateRange, today: string): RangePreset | n
       return candidate.from === range.from && candidate.to === range.to;
     }) ?? null
   );
-}
-
-/** Whether `value` is a real calendar date in ISO form. */
-function isIsoDate(value: string | null): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && isoDate(date) === value;
-}
-
-/**
- * Whether a date box holds a date worth reporting on: whole, real, and in a
- * plausible year. A year typed by hand passes through 0002, 0020 and 0202 on
- * its way to 2022; none of those should reload the page.
- */
-export function isPlausibleDate(value: string) {
-  return isIsoDate(value) && value >= "1900-01-01" && value <= "2100-12-31";
-}
-
-/** The range with one end moved; the other end follows rather than leave the range backwards. */
-export function withEnd(range: DateRange, end: keyof DateRange, value: string): DateRange {
-  if (end === "from") return { from: value, to: value > range.to ? value : range.to };
-  return { from: value < range.from ? value : range.from, to: value };
 }
 
 /** The range a page address asks for, or the last three months when it asks for none or a broken one. */

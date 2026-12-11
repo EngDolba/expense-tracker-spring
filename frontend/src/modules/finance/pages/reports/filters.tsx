@@ -1,12 +1,13 @@
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Field } from "@/components/ui/field";
+import { RangeDate } from "@/components/ui/range-date";
 import { NativeSelect } from "@/components/ui/input";
 import { useCopy } from "@/lib/i18n";
 import { categoryOptions } from "@/modules/finance/components/category-select";
 import { buildCategoryTree } from "@/modules/finance/lib/categories";
-import { matchingPreset, presetRange, RANGE_PRESETS, withEnd, type DateRange } from "@/modules/finance/lib/report";
+import { withEnd, type DateRange } from "@/lib/date-range";
+import { matchingPreset, presetRange, RANGE_PRESETS } from "@/modules/finance/lib/report";
 import { reportsCopy } from "@/modules/finance/pages/reports/copy";
-import { RangeDate } from "@/modules/finance/pages/reports/range-date";
 import type { Category } from "@/modules/finance/types";
 
 /** The one filter row: a period (preset or custom) and a category branch. Everything below follows it. */

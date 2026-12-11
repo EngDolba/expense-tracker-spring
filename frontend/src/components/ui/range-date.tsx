@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { isPlausibleDate } from "@/modules/finance/lib/report";
+import { isPlausibleDate } from "@/lib/date-range";
 
 /** How long typing has to pause before a typed date applies. */
 const SETTLE_MS = 700;
 
 /**
- * One end of the report's period. What is typed stays in the box and applies
+ * One end of a date range. What is typed stays in the box and applies
  * only once it is a whole, plausible date and the typing pauses, the box is
- * left, or Enter is pressed: a year written by hand does not reload the report
+ * left, or Enter is pressed: a year written by hand does not reload anything
  * on every digit. Leaving the box with no usable date puts the applied one back.
  */
 export function RangeDate({

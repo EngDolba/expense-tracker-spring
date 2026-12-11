@@ -31,6 +31,10 @@ public final class DevServer {
     private DevServer() {}
 
     public static void main(String[] args) throws IOException {
+        if (args.length == 1 && args[0].equals("seed-finance")) {
+            SeedFinance.run();
+            return;
+        }
         EmbeddedPostgres postgres = EmbeddedPostgres.builder().start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {

@@ -101,6 +101,8 @@ test("logs a workout, rates each exercise, and stores the hand-entered next targ
 
   // Progress charts the exercise from its top set, the heaviest one logged.
   await page.goto("/fitness/progress");
+  // Training days count it: other tests may log workouts too, so at least one, today included.
+  await expect(page.getByRole("article").filter({ hasText: "Days trained" })).toContainText(/[1-9]\d* of [1-9]/);
   const row = page.getByRole("button").filter({ hasText: names.exerciseName });
   await expect(row).toContainText("65 kg → 65 kg");
   await row.click();
