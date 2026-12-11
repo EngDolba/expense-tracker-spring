@@ -9,3 +9,5 @@ frontend/.vite/
 backend/src/main/resources/static/
 frontend/test-results/
 frontend/playwright-report/
+# The owner's own workbook for the dev server (DevData.LOCAL_WORKBOOK); the repository is public.
+backend/local/

@@ -1,6 +1,7 @@
 package com.dolbaia.ledger.fitness;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -65,6 +66,11 @@ public class WorkoutController {
     ResponseEntity<WorkoutService.Started> start(@Valid @RequestBody StartForm form) {
         WorkoutService.Started started = workouts.start(Ids.required(form.planDayId()));
         return ResponseEntity.status(started.resumed() ? HttpStatus.OK : HttpStatus.CREATED).body(started);
+    }
+
+    @GetMapping("/progress")
+    List<ExerciseProgress> progress() {
+        return workouts.progress();
     }
 
     @GetMapping("/workouts/{id}")

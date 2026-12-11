@@ -1,6 +1,8 @@
 package com.dolbaia.ledger.auth;
 
 import java.security.Principal;
+import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -10,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,30 +38,37 @@ public class AuthController {
     private final CredentialVerifier credentials;
     private final SessionTokenService tokens;
     private final SessionCookies cookies;
+    private final DeviceCookies devices;
     private final LoginRateLimiter rateLimiter;
 
     public AuthController(CredentialVerifier credentials, SessionTokenService tokens,
-                          SessionCookies cookies, LoginRateLimiter rateLimiter) {
+                          SessionCookies cookies, DeviceCookies devices, LoginRateLimiter rateLimiter) {
         this.credentials = credentials;
         this.tokens = tokens;
         this.cookies = cookies;
+        this.devices = devices;
         this.rateLimiter = rateLimiter;
     }
 
+    /**
+     * A browser that signed in before sends its device cookie and is limited
+     * on its own; a successful login (re)issues that cookie with the session.
+     */
     @PostMapping("/login")
-    ResponseEntity<SessionUser> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request) {
+    ResponseEntity<SessionUser> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request,
+            @CookieValue(name = DeviceCookies.NAME, required = false) String deviceCookie) {
         String username = body.username().trim();
-        String ip = request.getRemoteAddr();
-        rateLimiter.check(username, ip);
-
-        if (!credentials.verify(username, body.password())) {
-            rateLimiter.recordFailure(username, ip);
+        Optional<UUID> device = devices.verify(deviceCookie, username);
+        boolean signedIn = rateLimiter.attempt(username, request.getRemoteAddr(), device,
+                () -> credentials.verify(username, body.password()));
+        if (!signedIn) {
             throw ApiException.unauthorized("invalid_credentials", "The username or password is incorrect.");
         }
 
-        rateLimiter.recordSuccess(username, ip);
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookies.issue(tokens.create(username)).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        cookies.issue(tokens.create(username)).toString(),
+                        devices.issue(device.orElseGet(UUID::randomUUID), username).toString())
                 .body(new SessionUser(username));
     }
 

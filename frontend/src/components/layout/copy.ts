@@ -2,8 +2,6 @@ import { defineCopy } from "@/lib/i18n";
 
 export const layoutCopy = defineCopy({
   ka: {
-    finance: "ფინანსები",
-    training: "ვარჯიში",
     expandSidebar: "პანელის გაშლა",
     collapseSidebar: "პანელის დაკეცვა",
     searchPages: "გვერდის ძიება",
@@ -17,8 +15,6 @@ export const layoutCopy = defineCopy({
     lightTheme: "ღია თემა",
   },
   en: {
-    finance: "Finance",
-    training: "Training",
     expandSidebar: "Expand sidebar",
     collapseSidebar: "Collapse sidebar",
     searchPages: "Search pages",

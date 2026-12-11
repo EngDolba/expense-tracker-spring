@@ -1,0 +1,63 @@
+{
+  "exercises": [
+    { "name": "Cable Overhead Triceps Extension", "muscleGroup": "Triceps", "note": "10-15 reps. Keep elbows overhead to lengthen the triceps long head.", "recommendedWeight": 7.5, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Cable Pull-Through / Light DB RDL", "muscleGroup": "Glutes / hamstrings", "note": "10-12 reps. Choose one hip-hinge variation and keep the load light.", "recommendedWeight": 0, "recommendedReps": 10, "recommendedSets": 3 },
+    { "name": "Cable Triceps Pushdown", "muscleGroup": "Triceps", "note": "10-15 reps.", "recommendedWeight": 20, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Chest Press Machine", "muscleGroup": "Chest", "note": "8-12 reps. Keep volume modest to balance upper-back work.", "recommendedWeight": 30, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Chest Supported Row", "muscleGroup": "Back", "note": "8-12 reps. Use chest support to isolate the rhomboids and mid-traps.", "recommendedWeight": 15, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Dead Bug", "muscleGroup": "Core", "note": "8 per side. Lower back pressed into the floor the whole time; exhale fully as the arm and leg reach out.", "recommendedWeight": 0, "recommendedReps": 8, "recommendedSets": null },
+    { "name": "Dumbbell Curl", "muscleGroup": "Biceps", "note": "10-15 reps.", "recommendedWeight": 8, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Dumbbell Lateral Raise", "muscleGroup": "Shoulders", "note": "12-15 reps. Lead with the elbows, stop at shoulder height. Cable version: 5-7.5 kg.", "recommendedWeight": 6, "recommendedReps": 12, "recommendedSets": null },
+    { "name": "Face Pull", "muscleGroup": "Rear delts / upper back", "note": "12-15 reps. Focus on rear delts, external rotators, and lower traps.", "recommendedWeight": 32.5, "recommendedReps": 15, "recommendedSets": 3 },
+    { "name": "Hack Squat Machine", "muscleGroup": "Legs", "note": "8-12 reps. A leg press variation is an acceptable alternative.", "recommendedWeight": 10, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Hammer Curl", "muscleGroup": "Biceps", "note": "10-15 reps. Use a neutral grip.", "recommendedWeight": 8, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Incline Chest Press Machine", "muscleGroup": "Chest", "note": "8-12 reps. Upper chest and front delts.", "recommendedWeight": 25, "recommendedReps": 8, "recommendedSets": null },
+    { "name": "Leg Curl Machine", "muscleGroup": "Hamstrings", "note": "10-15 reps. Direct knee-flexion work for the hamstrings.", "recommendedWeight": 65, "recommendedReps": 8, "recommendedSets": 3 },
+    { "name": "Leg Press", "muscleGroup": "Legs", "note": "8-12 reps. Safe compound movement with no spinal loading.", "recommendedWeight": 105, "recommendedReps": 10, "recommendedSets": 3 },
+    { "name": "Machine Hip Thrust", "muscleGroup": "Glutes", "note": "10-15 reps. DB hip thrust or cable glute kickback are acceptable alternatives.", "recommendedWeight": 0, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Machine Shoulder Press / Cable Lateral Raise", "muscleGroup": "Shoulders", "note": "10-12 reps. Choose one variation and keep pressing volume controlled.", "recommendedWeight": 20, "recommendedReps": 9, "recommendedSets": 3 },
+    { "name": "Neutral Grip Lat Pulldown", "muscleGroup": "Back", "note": "8-12 reps. Use a neutral grip for a different line of pull from Workout A.", "recommendedWeight": 70, "recommendedReps": 9, "recommendedSets": 3 },
+    { "name": "Pallof Press", "muscleGroup": "Core", "note": "2-3 sets of 12 per side. Record reps per side.", "recommendedWeight": 0, "recommendedReps": 12, "recommendedSets": 2 },
+    { "name": "Plank", "muscleGroup": "Core", "note": "2-3 max-hold sets. Record the hold duration in seconds in the reps field.", "recommendedWeight": 0, "recommendedReps": 30, "recommendedSets": 2 },
+    { "name": "Reverse Pec Deck Fly", "muscleGroup": "Rear delts / upper back", "note": "12-15 reps. Focus on scapular retraction.", "recommendedWeight": 15, "recommendedReps": 8, "recommendedSets": 3 },
+    { "name": "Seated Cable Row", "muscleGroup": "Back", "note": "8-12 reps. Wide-grip machine row is an acceptable alternative.", "recommendedWeight": 50, "recommendedReps": 8, "recommendedSets": null },
+    { "name": "Seated DB Overhead Triceps Extension", "muscleGroup": "Triceps", "note": "10-15 reps. One dumbbell held in both hands. Ribs down; don't arch the lower back to get the arms overhead.", "recommendedWeight": 8, "recommendedReps": 12, "recommendedSets": 3 },
+    { "name": "Thoracic Extension Over Foam Roller", "muscleGroup": "Thoracic mobility", "note": "2x10. Back-extension machine to neutral is an acceptable alternative.", "recommendedWeight": 0, "recommendedReps": 10, "recommendedSets": null },
+    { "name": "Vertical Leg Raise", "muscleGroup": "Core", "note": "2-3 sets of 10-15 reps. Use a captain's chair and curl the pelvis under at the top.", "recommendedWeight": 0, "recommendedReps": 15, "recommendedSets": 3 },
+    { "name": "Wide Grip Lat Pulldown", "muscleGroup": "Back", "note": "8-12 reps. Controlled shoulder-girdle stability work.", "recommendedWeight": 60, "recommendedReps": 12, "recommendedSets": 3 }
+  ],
+  "plans": [
+    {
+      "name": "Gym Routine A/B",
+      "description": "Two alternating full-body sessions, three gym days a week, 45-50 minutes each. Week 1: A-B-A, week 2: B-A-B. A: quads, back, chest, rear delts, arms, trunk. B: glutes, lats, chest, hamstrings, shoulders, arms, thoracic mobility. Arms and shoulders run as supersets; rest times are in each cue.",
+      "sessions": [
+        {
+          "name": "Workout A",
+          "exercises": [
+            { "exercise": "Hack Squat Machine", "sets": 3, "note": "3x8-12, rest 120 s. Feet mid-platform, shoulder-width (lower on the platform = more quads). Go as deep as you can while the lower back stays on the pad. Don't lock the knees hard at the top." },
+            { "exercise": "Chest Supported Row", "sets": 3, "note": "3x8-12, rest 90 s. Shoulders down first, then elbows back. 1-s squeeze. Chest stays on the pad." },
+            { "exercise": "Chest Press Machine", "sets": 3, "note": "3x8-12, rest 90 s. Shoulder blades pinned back and down before every rep." },
+            { "exercise": "Face Pull", "sets": 3, "note": "3x12-15, rest 60 s. Rope. Pull to the forehead, finish with the knuckles pointing back. Strict: if you can't get 12, the weight is too heavy." },
+            { "exercise": "Dumbbell Curl", "sets": 3, "note": "3 rounds of 10-15, rest 60 s after each pair. Elbows fixed, no swing." },
+            { "exercise": "Seated DB Overhead Triceps Extension", "sets": 3, "supersetWithPrevious": true, "note": "3 rounds of 10-15, rest 60 s after each pair. One DB, both hands. Ribs down, don't arch the lower back to get the arms overhead." },
+            { "exercise": "Dead Bug", "sets": 3, "note": "3x8 per side, rest 45 s. Lower back pressed into the floor the whole time; exhale fully as the arm and leg reach out. If the back lifts, shorten the reach. Trunk strength, not a pelvic-tilt cure." }
+          ]
+        },
+        {
+          "name": "Workout B",
+          "exercises": [
+            { "exercise": "Machine Hip Thrust", "sets": 3, "note": "3x10-15, rest 90 s. At the top: tuck the pelvis, squeeze the glutes 2 s, ribs down. Don't arch the lower back to go higher; the glutes lock at neutral." },
+            { "exercise": "Wide Grip Lat Pulldown", "sets": 3, "note": "3x8-12, rest 90 s. Sit tall, lean back no more than ~10 degrees, bar to the upper chest." },
+            { "exercise": "Incline Chest Press Machine", "sets": 3, "note": "3x8-12, rest 90 s. Shoulder blades set back and down before every rep; stop just before the shoulders roll forward at the end. Upper chest and front delts." },
+            { "exercise": "Leg Curl Machine", "sets": 3, "note": "Seated leg curl, 3x10-15, rest 75 s. Hips pinned, 3-s return." },
+            { "exercise": "Dumbbell Lateral Raise", "sets": 3, "note": "3 rounds of 12-15, rest 60 s after each pair. Lead with the elbows, stop at shoulder height. Cable version 5-7.5 kg." },
+            { "exercise": "Reverse Pec Deck Fly", "sets": 3, "supersetWithPrevious": true, "note": "3 rounds of 12-15, rest 60 s after each pair. Squeeze the shoulder blades 1 s at the end, light and strict." },
+            { "exercise": "Hammer Curl", "sets": 3, "note": "3 rounds of 10-15, rest 60 s after each pair. Light and strict." },
+            { "exercise": "Cable Triceps Pushdown", "sets": 3, "supersetWithPrevious": true, "note": "3 rounds of 10-15, rest 60 s after each pair. Light and strict." },
+            { "exercise": "Thoracic Extension Over Foam Roller", "sets": 2, "note": "2x10, rest 45 s. Roller across the mid-back, hands behind the head, extend the upper back over it and return; move the roller up a hand-width each set. Ribs stay down: the bend is in the upper back, not the lower. (Or back-extension machine to neutral.)" }
+          ]
+        }
+      ]
+    }
+  ]
+}

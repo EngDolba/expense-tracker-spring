@@ -1,11 +1,12 @@
 package com.dolbaia.ledger.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,9 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import jakarta.servlet.http.Cookie;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -39,8 +44,8 @@ import com.dolbaia.ledger.common.HealthController;
 
 /** The auth slice through the real security chain, with the database mocked out. */
 @WebMvcTest(controllers = {AuthController.class, HealthController.class})
-@Import({SecurityConfig.class, SessionTokenService.class, SessionCookies.class, CredentialVerifier.class,
-        AuthWebTest.Config.class})
+@Import({SecurityConfig.class, SessionTokenService.class, SessionCookies.class, DeviceCookies.class,
+        CredentialVerifier.class, AuthWebTest.Config.class})
 class AuthWebTest {
 
     static final String PASSWORD_HASH = new BCryptPasswordEncoder(4).encode("correct horse");
@@ -52,6 +57,7 @@ class AuthWebTest {
 
     @Autowired MockMvc mvc;
     @Autowired SessionTokenService tokens;
+    @Autowired DeviceCookies devices;
     @MockitoBean LoginRateLimiter rateLimiter;
     @MockitoBean JdbcTemplate jdbc;
 
@@ -61,6 +67,13 @@ class AuthWebTest {
         registry.add("app.auth.password-hash", () -> PASSWORD_HASH);
         registry.add("app.auth.session-secret", () -> "a-test-secret-that-is-longer-than-32-characters");
         registry.add("app.auth.secure-cookie", () -> "true");
+    }
+
+    /** The mocked limiter lets every attempt through to the real password check. */
+    @BeforeEach
+    void limiterChecksThePassword() {
+        when(rateLimiter.attempt(anyString(), anyString(), any(), any()))
+                .thenAnswer(call -> call.<BooleanSupplier>getArgument(3).getAsBoolean());
     }
 
     static String login(String username, String password) {
@@ -76,9 +89,54 @@ class AuthWebTest {
                 .andExpect(cookie().httpOnly(SessionCookies.NAME, true))
                 .andExpect(cookie().secure(SessionCookies.NAME, true))
                 .andExpect(cookie().sameSite(SessionCookies.NAME, "Lax"))
-                .andExpect(cookie().maxAge(SessionCookies.NAME, 14 * 24 * 60 * 60));
+                .andExpect(cookie().maxAge(SessionCookies.NAME, 14 * 24 * 60 * 60))
+                .andExpect(cookie().httpOnly(DeviceCookies.NAME, true))
+                .andExpect(cookie().secure(DeviceCookies.NAME, true))
+                .andExpect(cookie().sameSite(DeviceCookies.NAME, "Strict"))
+                .andExpect(cookie().path(DeviceCookies.NAME, "/api/auth/login"))
+                .andExpect(cookie().maxAge(DeviceCookies.NAME, 365 * 24 * 60 * 60));
 
-        verify(rateLimiter).recordSuccess(eq("ledger-user"), anyString());
+        verify(rateLimiter).attempt(eq("ledger-user"), anyString(), eq(Optional.empty()), any());
+    }
+
+    @Test
+    void aKnownDeviceIsPassedToTheLimiterAndKeepsItsId() throws Exception {
+        UUID device = UUID.randomUUID();
+        String value = devices.issue(device, "ledger-user").getValue();
+
+        String renewed = mvc.perform(post("/api/auth/login").with(Xsrf.token(mvc))
+                        .cookie(new Cookie(DeviceCookies.NAME, value))
+                        .contentType(MediaType.APPLICATION_JSON).content(login("ledger-user", "correct horse")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie(DeviceCookies.NAME).getValue();
+
+        verify(rateLimiter).attempt(eq("ledger-user"), anyString(), eq(Optional.of(device)), any());
+        assertThat(renewed).isEqualTo(value);
+    }
+
+    @Test
+    void aDeviceCookieOfAnotherUserOrTamperedWithIsIgnored() throws Exception {
+        String value = devices.issue(UUID.randomUUID(), "someone-else").getValue();
+        String tampered = devices.issue(UUID.randomUUID(), "ledger-user").getValue() + "x";
+
+        for (String sent : new String[] {value, tampered, "not-a-device-cookie"}) {
+            mvc.perform(post("/api/auth/login").with(Xsrf.token(mvc))
+                            .cookie(new Cookie(DeviceCookies.NAME, sent))
+                            .contentType(MediaType.APPLICATION_JSON).content(login("ledger-user", "wrong")))
+                    .andExpect(status().isUnauthorized());
+        }
+        verify(rateLimiter, times(3))
+                .attempt(eq("ledger-user"), anyString(), eq(Optional.empty()), any());
+    }
+
+    @Test
+    void aDeviceCookieIsNotASession() throws Exception {
+        String value = devices.issue(UUID.randomUUID(), "ledger-user").getValue();
+
+        mvc.perform(get("/api/auth/me").cookie(new Cookie(SessionCookies.NAME, value)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").cookie(new Cookie(DeviceCookies.NAME, value)))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -87,22 +145,22 @@ class AuthWebTest {
                         .contentType(MediaType.APPLICATION_JSON).content(login("ledger-user", "wrong")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_credentials"))
-                .andExpect(cookie().doesNotExist(SessionCookies.NAME));
+                .andExpect(cookie().doesNotExist(SessionCookies.NAME))
+                .andExpect(cookie().doesNotExist(DeviceCookies.NAME));
 
-        verify(rateLimiter).recordFailure(eq("ledger-user"), anyString());
+        verify(rateLimiter).attempt(eq("ledger-user"), anyString(), eq(Optional.empty()), any());
     }
 
     @Test
-    void rateLimitedLoginsNeverCheckThePassword() throws Exception {
+    void rateLimitedLoginsAreRefused() throws Exception {
         doThrow(ApiException.tooManyRequests("too_many_attempts", "Slow down."))
-                .when(rateLimiter).check(anyString(), anyString());
+                .when(rateLimiter).attempt(anyString(), anyString(), any(), any());
 
         mvc.perform(post("/api/auth/login").with(Xsrf.token(mvc))
                         .contentType(MediaType.APPLICATION_JSON).content(login("ledger-user", "correct horse")))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("too_many_attempts"));
-
-        verify(rateLimiter, never()).recordSuccess(anyString(), anyString());
+                .andExpect(jsonPath("$.code").value("too_many_attempts"))
+                .andExpect(cookie().doesNotExist(SessionCookies.NAME));
     }
 
     @Test

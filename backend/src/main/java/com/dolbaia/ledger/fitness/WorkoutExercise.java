@@ -86,6 +86,7 @@ public class WorkoutExercise extends BaseEntity {
         }
     }
 
+    public WorkoutSession getWorkout() { return workout; }
     public PlanExercise getPlanExercise() { return planExercise; }
     public Exercise getExercise() { return exercise; }
     public ExerciseVariation getVariation() { return variation; }

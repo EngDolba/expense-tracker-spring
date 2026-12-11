@@ -10,7 +10,7 @@ export function useHashScroll() {
   const { hash, key } = useLocation();
 
   useEffect(() => {
-    const id = decodeURIComponent(hash.slice(1));
+    const id = elementId(hash);
     if (!id) return;
     let frame = 0;
     const deadline = performance.now() + 2_000;
@@ -25,4 +25,13 @@ export function useHashScroll() {
     tryScroll();
     return () => cancelAnimationFrame(frame);
   }, [hash, key]);
+}
+
+/** The element id a #hash names; a hash that is not valid percent-encoding, such as "#%", names none. */
+function elementId(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return "";
+  }
 }

@@ -2,16 +2,18 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
+import type { AppModule, ModuleNavItem } from "@/app-module";
 import { layoutCopy } from "@/components/layout/copy";
-import { navItems } from "@/components/layout/nav-items";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Kbd } from "@/components/ui/kbd";
-import { sharedCopy, useCopy } from "@/lib/i18n";
+import { useCopy, useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { modules } from "@/modules";
 
 /**
- * Jump to any page from the keyboard (Ctrl/⌘ K). Matches the page name in
- * both languages, so a Georgian page is found by its English name too.
+ * Jump to any page of any module from the keyboard (Ctrl/⌘ K). Matches page
+ * and module names in both languages, so a Georgian page is found by its
+ * English name too, and "finance" lists every finance page.
  */
 export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
@@ -31,20 +33,29 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   );
 }
 
+type Match = { module: AppModule; item: ModuleNavItem };
+
+function matchesQuery(needle: string, ...texts: Array<Record<string, string>>) {
+  return texts.some((text) => Object.values(text).some((value) => value.toLowerCase().includes(needle)));
+}
+
 function CommandList({ onDone }: { onDone: () => void }) {
   const t = useCopy(layoutCopy);
+  const locale = useLocale();
   const navigate = useNavigate();
   const listId = useId();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
   const needle = query.trim().toLowerCase();
-  const matches = navItems.filter(
-    (item) =>
-      !needle ||
-      sharedCopy.ka[item.page].toLowerCase().includes(needle) ||
-      sharedCopy.en[item.page].toLowerCase().includes(needle),
-  );
+  const groups = modules
+    .map((module) => ({
+      module,
+      items: module.nav.filter((item) => !needle || matchesQuery(needle, item.label, module.name)),
+    }))
+    .filter((group) => group.items.length);
+  // Arrow keys walk the matches in the order they are shown, across groups.
+  const matches: Match[] = groups.flatMap(({ module, items }) => items.map((item) => ({ module, item })));
   const activeIndex = Math.min(active, Math.max(matches.length - 1, 0));
 
   function go(href: string) {
@@ -60,7 +71,7 @@ function CommandList({ onDone }: { onDone: () => void }) {
       setActive((activeIndex + step + matches.length) % matches.length);
     } else if (event.key === "Enter" && matches[activeIndex]) {
       event.preventDefault();
-      go(matches[activeIndex].href);
+      go(matches[activeIndex].item.path);
     }
   }
 
@@ -88,35 +99,44 @@ function CommandList({ onDone }: { onDone: () => void }) {
         />
         <Kbd>Esc</Kbd>
       </div>
-      <ul id={listId} role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
-        {matches.map((item, index) => {
-          const Icon = item.icon;
-          const selected = index === activeIndex;
-          return (
-            <li
-              key={item.href}
-              id={optionId(index)}
-              role="option"
-              aria-selected={selected}
-              onMouseMove={() => setActive(index)}
-              onClick={() => go(item.href)}
-              className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-md border-2 px-2.5 py-2 text-[14px] font-semibold",
-                selected ? "border-border bg-yellow text-on-accent" : "border-transparent",
-              )}
+      <div id={listId} role="listbox" aria-label={t.searchPages} className="max-h-[50vh] overflow-y-auto p-2">
+        {groups.map(({ module, items }) => (
+          <div key={module.id} role="group" aria-labelledby={`${listId}-${module.id}`} className="mb-1 last:mb-0">
+            <p
+              id={`${listId}-${module.id}`}
+              className="px-2.5 pb-1 pt-2 font-mono text-[10.5px] font-semibold caps text-ink-faint"
             >
-              <IconTile tone={item.tone} size="sm">
-                <Icon />
-              </IconTile>
-              <span className="flex-1">{t[item.page]}</span>
-              {selected ? <CornerDownLeft size={15} aria-hidden="true" /> : null}
-            </li>
-          );
-        })}
-        {!matches.length ? (
-          <li className="px-3 py-8 text-center text-[13px] text-ink-soft">{t.noPageMatches}</li>
-        ) : null}
-      </ul>
+              {module.name[locale]}
+            </p>
+            {items.map((item) => {
+              const index = matches.findIndex((match) => match.item === item);
+              const selected = index === activeIndex;
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.path}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseMove={() => setActive(index)}
+                  onClick={() => go(item.path)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-md border-2 px-2.5 py-2 text-[14px] font-semibold",
+                    selected ? "border-border bg-yellow text-on-accent" : "border-transparent",
+                  )}
+                >
+                  <IconTile tone={item.tone} size="sm">
+                    <Icon />
+                  </IconTile>
+                  <span className="flex-1">{item.label[locale]}</span>
+                  {selected ? <CornerDownLeft size={15} aria-hidden="true" /> : null}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        {!matches.length ? <p className="px-3 py-8 text-center text-[13px] text-ink-soft">{t.noPageMatches}</p> : null}
+      </div>
     </>
   );
 }

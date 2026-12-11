@@ -23,8 +23,8 @@ export function NotFoundPage() {
       title={t.notFound}
       description={t.notFoundDetail}
       actions={
-        <Link className={buttonStyles({ variant: "secondary" })} to="/dashboard">
-          {t.dashboard}
+        <Link className={buttonStyles({ variant: "secondary" })} to="/">
+          {t.allModules}
         </Link>
       }
     />

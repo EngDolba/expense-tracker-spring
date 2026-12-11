@@ -13,6 +13,9 @@ public interface CategoryRepository extends LedgerRepository<Category> {
     @Query("select c from Category c where c.archived = false order by c.sortOrder, c.name")
     List<Category> findActive();
 
+    @Query("select c from Category c order by c.sortOrder, c.name")
+    List<Category> findAllOrdered();
+
     long countByParentIsNull();
 
     long countByParent_Id(UUID parentId);

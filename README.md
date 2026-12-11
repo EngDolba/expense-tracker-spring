@@ -13,6 +13,35 @@ fitness tracker with a guided workout runner.
 | `frontend/` | React 19 SPA (Vite 8, React Router 7, TanStack Query, Tailwind 4, Radix, Recharts) |
 | `Dockerfile` | One image: the SPA is embedded in the jar and served from the same origin as `/api` |
 
+## Frontend modules
+
+The SPA is split into modules: **Finance** (`/finance`: overview, expenses,
+obligations, accounts, categories, import) and **Fitness** (`/fitness`:
+overview, plans, exercises, history, plus the workout runner at
+`/fitness/workouts/:id`). After signing in you land on a launcher at `/` with
+one tile per module. Inside a module the sidebar lists only that module's
+pages, with an "All modules" button back to the launcher. Ctrl/⌘ K searches
+the pages of every module.
+
+```
+frontend/src/
+  app-module.ts        the AppModule contract (name, base path, nav, routes)
+  modules/index.ts     the registry; the router and the shell read it
+  modules/finance/     module.tsx, paths, queries, actions, copy, lib, components, pages
+  modules/fitness/     the same shape
+  components/ui/       shared primitives
+  components/layout/   the shell: sidebar, top bar, command menu
+  lib/                 shared infrastructure: api, i18n, queries, form actions
+  pages/               launcher, login, the protected layout
+```
+
+Modules never import each other or the registry. Shared code never imports a
+module, and the shell reaches modules only through the registry. ESLint
+(`no-restricted-imports` in `eslint.config.js`) fails the build if any of these
+rules is broken. A new module means a folder under `src/modules/` plus one line
+in the registry. The old top-level finance URLs (`/dashboard`, `/expenses`, …)
+redirect to their `/finance/...` place.
+
 ## Accounting boundary
 
 Unchanged from the original: the registers share categories and currencies but
@@ -34,7 +63,14 @@ cd frontend && pnpm install && pnpm dev
 ```
 
 Open http://localhost:5173 and sign in as `dev` / `dev`. Vite proxies `/api` to
-:8080. Data is lost when the backend stops.
+:8080. Data is lost when the backend stops. Every new dev database (only for
+`dev`; the e2e tests start empty) starts with the exercise library and training
+plan in `backend/src/test/resources/dev-data/fitness.json`, the XLDR categories
+and budgets in `dev-data/finance.json`, and every entry of
+`backend/local/ledger.xlsm` if you put an XLDR workbook there. That folder is
+git-ignored: keep real entries out of this public repository. The
+dev backend listens on 127.0.0.1 only, because its login and session secret are
+in the source; set `SERVER_ADDRESS=0.0.0.0` to reach it from another device.
 
 Against a real database, set the environment from `.env.example` and run
 `./mvnw spring-boot:run` (Flyway migrates on start).
@@ -59,10 +95,13 @@ cd frontend && pnpm test:e2e
 - `*IT` tests boot the whole app on embedded PostgreSQL 17 (no Docker). They
   exercise every endpoint, the ledger isolation, imports, the full workout
   lifecycle and the Prisma migration.
-- Frontend: Vitest covers the ledger totals, categories, the workout steps,
-  supersets and runner state, the number field and the workout runner.
+- Frontend: Vitest covers the module registry (every nav page is routed, old
+  URLs redirect), the launcher, the ledger totals, categories, the fitness
+  overview, the workout steps, supersets and runner state, the number field
+  and the workout runner.
 - End to end: the original Playwright specs (login, ledgers, XLDR import, every
-  fitness flow) on desktop Chrome and Pixel 7. They start the backend on
+  fitness flow) plus the module launcher, sidebar and search, on desktop
+  Chrome and Pixel 7. They start the backend on
   embedded PostgreSQL and the production build themselves. The visual
   snapshot spec was not ported; its baselines were rendered by Next.js. On
   Windows, stopping `mvnw.cmd` can leave its forked JVM running on :8080, and
@@ -137,7 +176,13 @@ repository yet.
   - The post-login redirect only follows same-site paths (fixes the
     `//evil.example` open redirect).
   - Logins are rate-limited: 5 failures per username or 20 per IP in 15
-    minutes, logged.
+    minutes, logged. Each checked attempt's outcome is stored before the
+    final count decides whether to reveal it, so concurrent guesses cannot get
+    past the limit (and concurrent correct logins are never refused). A browser that has signed in
+    before carries a `ledger-device` cookie and is limited only by its own
+    failures (5 in 15 minutes), so strangers who know the username or share
+    your address cannot lock you out of it. A browser you have never signed in
+    from can still be locked out during an attack.
   - CSRF uses double-submit cookies.
   - CSP, HSTS, frame-ancestors and referrer-policy headers are set.
   - Upload size is enforced before parsing.

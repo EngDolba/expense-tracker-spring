@@ -40,6 +40,19 @@
   --mint-ink: #1d7442;
   --coral-ink: #b8392a;
 
+  /*
+   * Chart marks: the accent hues stepped to mid-tone, because pastels are too
+   * light to read as data. In this order (sky, coral, violet, mint) neighbours
+   * stay apart for colour-blind readers in both themes; it was checked with
+   * the dataviz skill's palette validator. --chart-warning marks a budget near
+   * its limit; over it uses --coral-ink.
+   */
+  --chart-1: #0886d3;
+  --chart-2: #ca5843;
+  --chart-3: #876bd0;
+  --chart-4: #0b9954;
+  --chart-warning: #987e04;
+
   color-scheme: light;
 }
 
@@ -62,6 +75,12 @@
 
   --mint-ink: #86dca2;
   --coral-ink: #ff9d88;
+
+  --chart-1: #3999e2;
+  --chart-2: #da6e5a;
+  --chart-3: #987fdf;
+  --chart-4: #3caa69;
+  --chart-warning: #ad9006;
 
   color-scheme: dark;
 }
@@ -92,6 +111,11 @@
   --color-sky-soft: var(--sky-soft);
   --color-pink: var(--pink);
   --color-on-accent: var(--on-accent);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-warning: var(--chart-warning);
 
   --font-sans: "Archivo Variable", "Noto Sans Georgian Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "Noto Sans Georgian Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;

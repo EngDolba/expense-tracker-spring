@@ -12,7 +12,9 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
 /**
  * Serves the built React app from classpath:/static. A path that is not a file
  * and not under /api is a client-side route, so it gets index.html and React
- * Router takes over.
+ * Router takes over. The resource chain does not cache: a cache here is keyed
+ * by the request path, which anonymous clients choose, and every unknown path
+ * resolves to index.html, so it would grow without bound.
  */
 @Configuration
 public class SpaConfig implements WebMvcConfigurer {
@@ -21,7 +23,7 @@ public class SpaConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/")
-                .resourceChain(true)
+                .resourceChain(false)
                 .addResolver(new PathResourceResolver() {
                     @Override
                     protected Resource getResource(String path, Resource location) throws IOException {

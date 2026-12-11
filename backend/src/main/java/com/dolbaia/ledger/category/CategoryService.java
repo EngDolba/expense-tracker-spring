@@ -29,6 +29,12 @@ public class CategoryService {
         return categories.findActive().stream().map(CategoryView::of).toList();
     }
 
+    /** Every category, archived ones too: old entries still point at them. */
+    @Transactional(readOnly = true)
+    public List<CategoryView> all() {
+        return categories.findAllOrdered().stream().map(CategoryView::of).toList();
+    }
+
     @Transactional(readOnly = true)
     public CategoriesPage page() {
         return new CategoriesPage(active(), codes.findAllWithCategory().stream()

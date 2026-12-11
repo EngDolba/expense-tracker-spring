@@ -123,6 +123,65 @@ class FitnessIT extends DatabaseTest {
         api.get("/api/fitness/workouts/" + next).andExpect(jsonPath("$.exercises[0].variationId").value(setup.flat()));
     }
 
+    record Logged(String weight, int reps) {}
+
+    /** Runs a workout of the setup's session, logging the given sets of each exercise, then files it. */
+    void logWorkout(Api api, Setup setup, List<Logged> press, List<Logged> row) throws Exception {
+        String workout = api.create("/api/fitness/workouts", body("planDayId", setup.day()), "$.id");
+        String view = api.get("/api/fitness/workouts/" + workout).andReturn().getResponse().getContentAsString();
+        for (int index = 0; index < 2; index++) {
+            List<Logged> sets = index == 0 ? press : row;
+            if (sets.isEmpty()) continue;
+            List<String> ids = JsonPath.read(view, "$.exercises[" + index + "].sets[*].id");
+            for (int set = 0; set < sets.size(); set++) {
+                api.put("/api/fitness/active-sets/" + ids.get(set),
+                        body("weight", sets.get(set).weight(), "reps", sets.get(set).reps(), "completed", true));
+            }
+            api.put("/api/fitness/active-exercises/" + JsonPath.read(view, "$.exercises[" + index + "].id")
+                    + "/wrap-up", body("perceivedEffort", 3, "nextWeight", 0, "nextReps", 8, "nextSets", 2));
+        }
+        api.post("/api/fitness/workouts/" + workout + "/complete").andExpect(status().isOk());
+    }
+
+    @Test
+    void tracksHowEachExerciseMoves() throws Exception {
+        Api api = api();
+        Setup setup = setup(api);
+        logWorkout(api, setup, List.of(new Logged("60", 8), new Logged("60", 6)), List.of());
+        logWorkout(api, setup, List.of(new Logged("62.5", 7)), List.of(new Logged("0", 12)));
+
+        api.get("/api/fitness/progress")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].name").value("Chest press"))
+                .andExpect(jsonPath("$[0].muscleGroup").value("Chest"))
+                .andExpect(jsonPath("$[0].points", hasSize(2)))
+                // Workout 1: two sets at 60; the 8-rep one is both the top set and the best estimate.
+                .andExpect(jsonPath("$[0].points[0].variation").value("Flat"))
+                .andExpect(jsonPath("$[0].points[0].topWeight").value(60))
+                .andExpect(jsonPath("$[0].points[0].topReps").value(8))
+                .andExpect(jsonPath("$[0].points[0].estimatedMax").value(76.0))
+                .andExpect(jsonPath("$[0].points[0].volume").value(840))
+                .andExpect(jsonPath("$[0].points[0].totalReps").value(14))
+                .andExpect(jsonPath("$[0].points[0].sets").value(2))
+                .andExpect(jsonPath("$[0].points[0].perceivedEffort").value(3))
+                // Workout 2 rotated to the incline variation: 62.5 x 7 estimates 77.1.
+                .andExpect(jsonPath("$[0].points[1].variation").value("Incline"))
+                .andExpect(jsonPath("$[0].points[1].topWeight").value(62.5))
+                .andExpect(jsonPath("$[0].points[1].estimatedMax").value(77.1))
+                // Bodyweight work has reps but no estimated max.
+                .andExpect(jsonPath("$[1].name").value("Row"))
+                .andExpect(jsonPath("$[1].points", hasSize(1)))
+                .andExpect(jsonPath("$[1].points[0].topReps").value(12))
+                .andExpect(jsonPath("$[1].points[0].estimatedMax").value(nullValue()))
+                .andExpect(jsonPath("$[1].points[0].volume").value(0));
+    }
+
+    @Test
+    void progressIsEmptyBeforeAnyWorkout() throws Exception {
+        api().get("/api/fitness/progress").andExpect(jsonPath("$", hasSize(0)));
+    }
+
     @Test
     void cannotFinishWithoutLoggingAndCanDiscard() throws Exception {
         Api api = api();

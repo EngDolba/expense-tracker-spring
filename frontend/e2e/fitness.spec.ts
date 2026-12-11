@@ -5,15 +5,17 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Username").fill("tester");
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  // Signing in opens the module launcher.
+  await expect(page).toHaveURL(/\/$/);
 });
 
+/** The exercise goes into the library page; the plan and its session are built on the plans page. */
 async function buildSession(
   page: Page,
   names: { exerciseName: string; planName: string; sessionName: string },
   setCount: string,
 ) {
-  await page.goto("/fitness");
+  await page.goto("/fitness/exercises");
   await page.getByLabel("Exercise name").first().fill(names.exerciseName);
   await page.getByLabel("Muscle group").first().fill("Chest");
   await page.getByLabel("Next weight (kg)").first().fill("60");
@@ -23,6 +25,7 @@ async function buildSession(
     page.getByTestId("exercise-row").filter({ hasText: names.exerciseName }),
   ).toBeVisible();
 
+  await page.goto("/fitness/plans");
   await page.getByLabel("Plan name").fill(names.planName);
   await page.getByRole("button", { name: "Create plan" }).click();
   const plan = page.getByTestId("plan-card").filter({ hasText: names.planName });
@@ -85,13 +88,27 @@ test("logs a workout, rates each exercise, and stores the hand-entered next targ
   ).toBeVisible();
   await page.getByRole("button", { name: "Finish workout" }).click();
 
+  // Finishing returns to the fitness home; the target and the history have pages of their own.
   await expect(page).toHaveURL(/\/fitness$/);
+  await page.goto("/fitness/exercises");
   const exercise = page
     .getByTestId("exercise-row")
     .filter({ hasText: names.exerciseName });
   await expect(exercise).toContainText("67.5 kg x 6");
+  await page.goto("/fitness/history");
   await expect(page.getByRole("heading", { name: "Workout history" })).toBeVisible();
   await expect(page.getByText(names.sessionName).last()).toBeVisible();
+
+  // Progress charts the exercise from its top set, the heaviest one logged.
+  await page.goto("/fitness/progress");
+  const row = page.getByRole("button").filter({ hasText: names.exerciseName });
+  await expect(row).toContainText("65 kg → 65 kg");
+  await row.click();
+  await expect(page).toHaveURL(/\/fitness\/progress\?exercise=/);
+  const chart = page.locator("#progress-chart");
+  await expect(chart.getByRole("heading", { name: names.exerciseName })).toBeVisible();
+  await chart.getByText("Every workout").click();
+  await expect(chart.getByRole("row").filter({ hasText: "65 kg x 6" })).toContainText("Moderate");
 });
 
 test("keeps a started workout after the page is closed and reopened", async ({
@@ -115,7 +132,7 @@ test("keeps a started workout after the page is closed and reopened", async ({
   await expect(page.getByText("1 / 3")).toBeVisible();
 
   // Leaving and coming back is the same as closing the window on another device.
-  await page.goto("/dashboard");
+  await page.goto("/finance");
   await page.goto("/fitness");
   await expect(page.getByRole("heading", { name: "Workout in progress" })).toBeVisible();
   // Scoped to this test's session: other tests may leave workouts in progress.
@@ -174,12 +191,14 @@ test("finishes a workout early and stores only the sets that were logged", async
   await expect(page).toHaveURL(/\/fitness$/);
 
   // The next target is the hand-entered one, even though the workout was cut short.
+  await page.goto("/fitness/exercises");
   const exercise = page
     .getByTestId("exercise-row")
     .filter({ hasText: names.exerciseName });
   await expect(exercise).toContainText("72.5 kg x 5");
 
   // Only the single confirmed set reached history.
+  await page.goto("/fitness/history");
   const historyRow = page
     .getByRole("row")
     .filter({ hasText: names.sessionName });
@@ -247,6 +266,8 @@ test("alternates exercise variations and tracks their targets separately", async
   };
   const session = await buildSession(page, names, "1");
 
+  // Variations are edited in the exercise library.
+  await page.goto("/fitness/exercises");
   const exerciseRow = page
     .getByTestId("exercise-row")
     .filter({ hasText: names.exerciseName });
@@ -270,6 +291,7 @@ test("alternates exercise variations and tracks their targets separately", async
   await exerciseRow.getByRole("button", { name: "Add variation" }).click();
   await expect(variationsToggle).toContainText("Variations (2)");
 
+  await page.goto("/fitness/plans");
   await session.getByRole("button", { name: `Start ${names.sessionName}` }).click();
   const flat = page.getByRole("button", { name: "Flat", exact: true });
   await expect(flat).toHaveAttribute("aria-pressed", "true");
@@ -291,6 +313,7 @@ test("alternates exercise variations and tracks their targets separately", async
   await expect(page).toHaveURL(/\/fitness$/);
 
   // Only the performed variation moves; the other keeps its own target.
+  await page.goto("/fitness/exercises");
   const summary = exerciseRow.getByTestId("variation-summary");
   await expect(summary).toContainText("42.5 kg x 10");
   await expect(summary.locator("li").filter({ hasText: "Flat" })).toContainText(
@@ -298,6 +321,7 @@ test("alternates exercise variations and tracks their targets separately", async
   );
 
   // Next time the same slot opens on the variation that was not just performed.
+  await page.goto("/fitness/plans");
   await session.getByRole("button", { name: `Start ${names.sessionName}` }).click();
   await expect(page.getByRole("button", { name: "Flat", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -319,6 +343,7 @@ test("runs a superset by alternating sets between the paired exercises", async (
   const session = await buildSession(page, names, "2");
 
   // A second exercise, added as a superset with the one above it.
+  await page.goto("/fitness/exercises");
   await page.getByLabel("Exercise name").first().fill(partnerName);
   await page.getByLabel("Next weight (kg)").first().fill("20");
   await page.getByLabel("Next reps").first().fill("12");
@@ -326,6 +351,7 @@ test("runs a superset by alternating sets between the paired exercises", async (
   await expect(
     page.getByTestId("exercise-row").filter({ hasText: partnerName }),
   ).toBeVisible();
+  await page.goto("/fitness/plans");
   await session.getByLabel("Exercise to add").selectOption({ label: partnerName });
   await session.getByLabel("Working sets").fill("2");
   await session.getByLabel("Superset with the exercise above").check();
@@ -366,6 +392,7 @@ test("runs a superset by alternating sets between the paired exercises", async (
   await expect(page).toHaveURL(/\/fitness$/);
 
   // History keeps the pairing the session was done with.
+  await page.goto("/fitness/history");
   const historyRow = page
     .getByRole("row")
     .filter({ hasText: names.sessionName });
@@ -375,6 +402,7 @@ test("runs a superset by alternating sets between the paired exercises", async (
   );
 
   // Splitting the pair from the plan turns it back into two plain slots.
+  await page.goto("/fitness/plans");
   await session
     .getByRole("button", { name: `Split ${partnerName} from the exercise above` })
     .click();

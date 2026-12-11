@@ -19,10 +19,10 @@ import com.dolbaia.ledger.imports.WorkbookParser.ParsedWorkbook;
 import com.dolbaia.ledger.imports.WorkbookParser.Summary;
 
 /** Port of importer.test.ts "Excel import parser", plus the date and number forms. */
-class WorkbookParserTest {
+public class WorkbookParserTest {
 
     /** The XLDR layout: lookup formulas saved without cached values, and a dictionary sheet. */
-    static byte[] workbookFixture() throws IOException {
+    public static byte[] workbookFixture() throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
             CellStyle dateStyle = workbook.createCellStyle();
             dateStyle.setDataFormat(workbook.getCreationHelper().createDataFormat().getFormat("yyyy-mm-dd"));

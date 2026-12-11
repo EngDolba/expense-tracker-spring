@@ -25,16 +25,11 @@ export default function LoginPage() {
             </p>
           </div>
           <h1 className="heading-display text-[clamp(3rem,8vw,6rem)]">
-            Financial{" "}
+            Personal{" "}
             <span className="mt-2 inline-block -rotate-1 rounded-md border-2 border-border bg-yellow px-3 pb-1 text-on-accent shadow-hard">
               Ledger.
             </span>
           </h1>
-          <p className="mt-7 max-w-md text-[17px] leading-relaxed text-ink-soft">
-            Your private expense, obligation, and account registers.
-            <br />
-            <span lang="ka">პირადი ფინანსური ჟურნალი.</span>
-          </p>
         </section>
 
         <Card className="p-7 shadow-hard-xl max-sm:p-5">

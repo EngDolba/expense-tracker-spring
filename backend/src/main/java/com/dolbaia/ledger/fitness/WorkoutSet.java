@@ -1,6 +1,7 @@
 package com.dolbaia.ledger.fitness;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -44,5 +45,11 @@ public class WorkoutSet extends BaseEntity {
     /** The load moved: weight x reps, zero for a zero-load set. */
     public BigDecimal volume() {
         return weight.multiply(BigDecimal.valueOf(reps));
+    }
+
+    /** Epley's estimate of the one-rep max this set shows: weight x (1 + reps / 30), to 0.1. */
+    public BigDecimal estimatedMax() {
+        return weight.multiply(BigDecimal.valueOf(30 + reps))
+                .divide(BigDecimal.valueOf(30), 1, RoundingMode.HALF_UP);
     }
 }

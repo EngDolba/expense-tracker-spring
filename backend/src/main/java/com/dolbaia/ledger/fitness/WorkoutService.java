@@ -84,6 +84,12 @@ public class WorkoutService {
         return new Started(actives.save(active).getId(), false);
     }
 
+    /** Every exercise's history as progress points; see {@link ExerciseProgress}. */
+    @Transactional(readOnly = true)
+    public List<ExerciseProgress> progress() {
+        return ExerciseProgress.of(history.findAllPerformed());
+    }
+
     @Transactional(readOnly = true)
     public ActiveWorkoutView view(UUID id) {
         return ActiveWorkoutView.of(actives.require(id));

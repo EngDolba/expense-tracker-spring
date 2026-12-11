@@ -24,6 +24,10 @@ public class LoginAttempt {
     @Column(name = "ip_address", nullable = false, length = 64)
     private String ipAddress;
 
+    /** The ledger-device cookie's id when the attempt came from a browser the owner signed in from. */
+    @Column(name = "device_id")
+    private UUID deviceId;
+
     @Column(nullable = false)
     private boolean succeeded;
 
@@ -32,9 +36,10 @@ public class LoginAttempt {
 
     protected LoginAttempt() {}
 
-    public LoginAttempt(String username, String ipAddress, boolean succeeded, Instant attemptedAt) {
+    public LoginAttempt(String username, String ipAddress, UUID deviceId, boolean succeeded, Instant attemptedAt) {
         this.username = username;
         this.ipAddress = ipAddress;
+        this.deviceId = deviceId;
         this.succeeded = succeeded;
         this.attemptedAt = attemptedAt;
     }
@@ -49,6 +54,10 @@ public class LoginAttempt {
 
     public String getIpAddress() {
         return ipAddress;
+    }
+
+    public UUID getDeviceId() {
+        return deviceId;
     }
 
     public boolean isSucceeded() {

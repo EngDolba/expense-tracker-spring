@@ -5,9 +5,21 @@ import { queryClient } from "@/lib/query-client";
 
 export type LoginState = { error?: string };
 
-/** Only same-site paths: "//evil.example" and "/\evil" would leave the app. */
+/**
+ * Where to go after signing in: back to the page that asked, else the module
+ * launcher. The browser's own URL parser decides whether `next` stays on this
+ * site, so no spelling of another host ("//evil", "/\evil", a tab after the
+ * slash) gets through.
+ */
 export function safeNext(next: string | null | undefined) {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/dashboard";
+  const here = window.location.origin;
+  try {
+    const url = new URL(next || "/", here);
+    if (url.origin === here) return url.pathname + url.search + url.hash;
+  } catch {
+    // Not a URL at all, such as "// not a host".
+  }
+  return "/";
 }
 
 export async function loginAction(_state: LoginState, formData: FormData): Promise<LoginState> {

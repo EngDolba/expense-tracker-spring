@@ -1,0 +1,38 @@
+import { defineFinanceCopy } from "@/modules/finance/copy";
+
+export const categoriesCopy = defineFinanceCopy({
+  ka: {
+    eyebrow: "საერთო ლექსიკონი",
+    count: (count: number) => `${count} კატეგორია`,
+    description: "ერთი ულიმიტო სიღრმის ხე გამოიყენება ხარჯებისა და ვალდებულებების კლასიფიკაციისთვის.",
+    tree: "კატეგორიები და კოდები",
+    treeDetail: "ყოველ სტრიქონზე ერთი კატეგორია მთელი გზით, როგორც XLDR ლექსიკონში",
+    levels: ["ზეკატეგორია", "კატეგორია", "ქვეკატეგორია"],
+    level: (number: number) => `დონე ${number}`,
+    search: "ძიება კოდით ან სახელით",
+    edit: "რედაქტირება",
+    cancel: "გაუქმება",
+    noMatch: "ასეთი კოდი ან სახელი არ მოიძებნა",
+    newCategory: "ახალი კატეგორია",
+    parent: "მშობელი",
+    root: "ძირეული კატეგორია",
+    archive: "არქივში",
+  },
+  en: {
+    eyebrow: "Shared dictionary",
+    count: (count) => `${count} categories`,
+    description: "One unlimited-depth tree classifies expenses and obligations.",
+    tree: "Categories and codes",
+    treeDetail: "One category per row with its whole path, as in the XLDR dictionary",
+    levels: ["Top category", "Category", "Subcategory"],
+    level: (number) => `Level ${number}`,
+    search: "Search by code or name",
+    edit: "Edit",
+    cancel: "Cancel",
+    noMatch: "No code or name matches",
+    newCategory: "New category",
+    parent: "Parent",
+    root: "Root category",
+    archive: "Archive",
+  },
+});

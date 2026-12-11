@@ -4,16 +4,9 @@ import { createStore, useStore } from "@/lib/external-store";
 export type Locale = "ka" | "en";
 
 const sharedKa = {
-  appName: "ფინანსური ჟურნალი",
-  dashboard: "მიმოხილვა",
-  expenses: "ხარჯები",
-  obligations: "ვალდებულებები",
-  accounts: "ანგარიშები",
-  categories: "კატეგორიები",
-  imports: "იმპორტი",
-  fitness: "ფიტნესი",
+  appName: "ჟურნალი",
+  allModules: "ყველა მოდული",
   logout: "გასვლა",
-  newEntry: "ახალი ჩანაწერი",
   add: "დამატება",
   save: "შენახვა",
   delete: "წაშლა",
@@ -22,17 +15,7 @@ const sharedKa = {
   date: "თარიღი",
   type: "ტიპი",
   amount: "თანხა",
-  category: "კატეგორია",
   note: "შენიშვნა",
-  tags: "ტეგები",
-  code: "კოდი",
-  recipient: "მიმღები",
-  account: "ანგარიში",
-  currency: "ვალუტა",
-  party: "მხარე",
-  expense: "ხარჯი",
-  income: "შემოსავალი",
-  entryCount: (count: number) => `${count} ჩანაწერი`,
   noData: "ჩანაწერები ჯერ არ არის",
   databaseUnavailable:
     "ჟურნალი ვერ ჩაიტვირთა: სერვერი ან მისი მონაცემთა ბაზა მიუწვდომელია. განაახლეთ გვერდი, როცა აღდგება.",
@@ -40,20 +23,16 @@ const sharedKa = {
 
 export type SharedCopy = typeof sharedKa;
 
-/** Words every feature uses. A feature's own texts live in a copy file beside it. */
+/**
+ * Words the whole app uses. A module's own vocabulary lives in the module,
+ * and a feature's texts in a copy file beside it.
+ */
 export const sharedCopy: Record<Locale, SharedCopy> = {
   ka: sharedKa,
   en: {
-    appName: "Financial Ledger",
-    dashboard: "Overview",
-    expenses: "Expenses",
-    obligations: "Obligations",
-    accounts: "Accounts",
-    categories: "Categories",
-    imports: "Import",
-    fitness: "Fitness",
+    appName: "Ledger",
+    allModules: "All modules",
     logout: "Log out",
-    newEntry: "New entry",
     add: "Add",
     save: "Save",
     delete: "Delete",
@@ -62,17 +41,7 @@ export const sharedCopy: Record<Locale, SharedCopy> = {
     date: "Date",
     type: "Type",
     amount: "Amount",
-    category: "Category",
     note: "Note",
-    tags: "Tags",
-    code: "Code",
-    recipient: "Recipient",
-    account: "Account",
-    currency: "Currency",
-    party: "Party",
-    expense: "Expense",
-    income: "Income",
-    entryCount: (count: number) => (count === 1 ? "1 entry" : `${count} entries`),
     noData: "No records yet",
     databaseUnavailable:
       "The ledger could not be loaded. The server or its database is unavailable; reload once it is back.",
