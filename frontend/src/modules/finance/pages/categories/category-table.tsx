@@ -12,16 +12,16 @@ import { categoriesCopy } from "@/modules/finance/pages/categories/copy";
 import type { CategoriesPage } from "@/modules/finance/types";
 
 /**
- * Every category laid out like the workbook's dictionary sheet: its codes,
+ * Every category laid out like the workbook's dictionary sheet: its code,
  * then one column per level, with the whole path written on every row. A
  * thicker line starts each top-level group; the pencil opens a row for editing.
  */
-export function CategoryTable({ categories, codes }: CategoriesPage) {
+export function CategoryTable({ categories }: CategoriesPage) {
   const t = useCopy(categoriesCopy);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
 
-  const rows = categoryRows(categories, codes);
+  const rows = categoryRows(categories);
   const levels = Array.from({ length: levelCount(rows) }, (_, index) => index);
   const shown = rows.filter((row) => matchesQuery(row, query));
 
@@ -68,7 +68,7 @@ export function CategoryTable({ categories, codes }: CategoriesPage) {
               return (
                 <TableRow key={row.category.id} className={cn(startsGroup && "[&>td]:border-t-2 [&>td]:border-t-border")}>
                   <TableCell className="whitespace-nowrap py-2 font-mono text-[12px] text-ink-soft">
-                    {row.codes.join(", ")}
+                    {row.code}
                   </TableCell>
                   {levels.map((level) => (
                     <TableCell key={level} className={cn("py-2", level === row.path.length - 1 && "font-semibold")}>

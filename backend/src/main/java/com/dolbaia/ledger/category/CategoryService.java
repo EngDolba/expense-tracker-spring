@@ -1,6 +1,7 @@
 package com.dolbaia.ledger.category;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -11,16 +12,13 @@ import com.dolbaia.ledger.common.ApiException;
 @Service
 public class CategoryService {
 
-    public record CodeView(UUID id, String code, CategoryView category) {}
-
-    public record CategoriesPage(List<CategoryView> categories, List<CodeView> codes) {}
+    /** The categories page. Codes are not stored: the app builds them from each category's position. */
+    public record CategoriesPage(List<CategoryView> categories) {}
 
     private final CategoryRepository categories;
-    private final CategoryCodeRepository codes;
 
-    public CategoryService(CategoryRepository categories, CategoryCodeRepository codes) {
+    public CategoryService(CategoryRepository categories) {
         this.categories = categories;
-        this.codes = codes;
     }
 
     /** The categories every form picks from: not archived, in tree order. */
@@ -37,19 +35,19 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public CategoriesPage page() {
-        return new CategoriesPage(active(), codes.findAllWithCategory().stream()
-                .map(code -> new CodeView(code.getId(), code.getCode(), CategoryView.of(code.getCategory())))
-                .toList());
+        return new CategoriesPage(active());
     }
 
     @Transactional
     public CategoryView create(String name, UUID parentId) {
         Category parent = findOptional(parentId);
-        int order = (int) categories.countSiblings(parentId);
-        return CategoryView.of(categories.save(new Category(name, parent, order)));
+        return CategoryView.of(categories.save(new Category(name, parent, categories.nextPosition(parentId))));
     }
 
-    /** Renames and/or moves a category; it may not move under itself or its own descendants. */
+    /**
+     * Renames and/or moves a category; it may not move under itself or its own
+     * descendants. A moved category goes last under its new parent.
+     */
     @Transactional
     public CategoryView update(UUID id, String name, UUID parentId) {
         Category category = categories.require(id);
@@ -59,7 +57,10 @@ public class CategoryService {
                     "A category cannot be moved inside its own descendant.");
         }
         category.setName(name);
-        category.setParent(findOptional(parentId));
+        if (!Objects.equals(category.getParentId(), parentId)) {
+            category.setSortOrder(categories.nextPosition(parentId));
+            category.setParent(findOptional(parentId));
+        }
         return CategoryView.of(category);
     }
 
@@ -84,16 +85,8 @@ public class CategoryService {
             Category parent = current;
             UUID parentId = parent == null ? null : parent.getId();
             current = categories.findChild(parentId, name).orElseGet(() ->
-                    categories.saveAndFlush(new Category(name, parent, (int) categories.countSiblings(parentId))));
+                    categories.saveAndFlush(new Category(name, parent, categories.nextPosition(parentId))));
         }
         return current;
-    }
-
-    /** Points a workbook category code at a category, adding the code if it is new. */
-    @Transactional
-    public void mapCode(String code, Category category) {
-        CategoryCode mapping = codes.findByCode(code).orElseGet(() -> new CategoryCode(code, category));
-        mapping.setCategory(category);
-        codes.save(mapping);
     }
 }

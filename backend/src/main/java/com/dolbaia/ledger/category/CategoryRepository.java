@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.Query;
 
+import com.dolbaia.ledger.common.ApiException;
 import com.dolbaia.ledger.common.LedgerRepository;
 
 public interface CategoryRepository extends LedgerRepository<Category> {
@@ -16,17 +17,29 @@ public interface CategoryRepository extends LedgerRepository<Category> {
     @Query("select c from Category c order by c.sortOrder, c.name")
     List<Category> findAllOrdered();
 
-    long countByParentIsNull();
+    @Query("select max(c.sortOrder) from Category c where c.parent is null")
+    Integer maxRootPosition();
 
-    long countByParent_Id(UUID parentId);
+    @Query("select max(c.sortOrder) from Category c where c.parent.id = :parentId")
+    Integer maxChildPosition(UUID parentId);
 
     Optional<Category> findFirstByParentIsNullAndNameOrderByCreatedAt(String name);
 
     Optional<Category> findFirstByParent_IdAndNameOrderByCreatedAt(UUID parentId, String name);
 
-    /** How many categories share this parent (null: the roots); a new one goes last. */
-    default long countSiblings(UUID parentId) {
-        return parentId == null ? countByParentIsNull() : countByParent_Id(parentId);
+    /**
+     * The position a new or moved category takes under this parent (null: the
+     * roots): after every sibling, archived or moved away ones included, so a
+     * position, and the code built from it, is never given out twice.
+     */
+    default int nextPosition(UUID parentId) {
+        Integer last = parentId == null ? maxRootPosition() : maxChildPosition(parentId);
+        int next = last == null ? 0 : last + 1;
+        if (next >= Category.MAX_SIBLINGS) {
+            throw ApiException.badRequest("category_level_full",
+                    "A level holds at most " + Category.MAX_SIBLINGS + " categories: its codes have two digits.");
+        }
+        return next;
     }
 
     default Optional<Category> findChild(UUID parentId, String name) {

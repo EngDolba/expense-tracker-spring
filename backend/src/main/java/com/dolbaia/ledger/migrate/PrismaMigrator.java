@@ -40,7 +40,6 @@ public class PrismaMigrator {
     /** Source tables in insert order, with the target table each one fills. */
     private static final List<Spec> SPECS = List.of(
             spec("Category", "category").ref("parentId", "Category"),
-            spec("CategoryCode", "category_code").ref("categoryId", "Category"),
             spec("ImportBatch", "import_batch").json("dictionary"),
             spec("ImportRow", "import_row").ref("batchId", "ImportBatch").json("normalized")
                     .array("errors", "import_row_error", "import_row_id", "message").noUpdatedAt(),
@@ -102,6 +101,17 @@ public class PrismaMigrator {
         this.transactions = transactions;
     }
 
+    /**
+     * Category codes are built from each category's position among its
+     * siblings, so every parent's children get positions 0, 1, 2... in their
+     * old order. The same statement as in V4__generated_category_codes.sql.
+     */
+    private static final String RENUMBER_CATEGORY_POSITIONS = """
+            UPDATE category c SET sort_order = ranked.position
+            FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY parent_id ORDER BY sort_order, created_at, id) - 1 AS position
+                  FROM category) ranked
+            WHERE c.id = ranked.id""";
+
     /** Copies everything and verifies it; throws (and rolls back) unless the report is clean. */
     public Report migrate(DataSource sourceDataSource) {
         JdbcTemplate source = new JdbcTemplate(sourceDataSource);
@@ -109,6 +119,7 @@ public class PrismaMigrator {
             requireEmptyTarget();
             Map<String, UUID> ids = new HashMap<>();
             for (Spec spec : SPECS) copy(source, spec, ids);
+            target.update(RENUMBER_CATEGORY_POSITIONS);
             Report report = verify(source);
             if (!report.ok()) {
                 status.setRollbackOnly();

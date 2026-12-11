@@ -28,10 +28,11 @@ class SeedFinanceIT extends DatabaseTest {
         int codes = SeedFinance.seed(json, categories, budgets);
 
         assertThat(codes).isPositive();
-        assertThat(jdbc.queryForObject("select count(*) from category_code", Integer.class)).isEqualTo(codes);
+        int created = jdbc.queryForObject("select count(*) from category", Integer.class);
+        assertThat(created).isGreaterThanOrEqualTo(codes);
         assertThat(budgets.all()).isNotEmpty();
         assertThatThrownBy(() -> SeedFinance.seed(json, categories, budgets))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(jdbc.queryForObject("select count(*) from category_code", Integer.class)).isEqualTo(codes);
+        assertThat(jdbc.queryForObject("select count(*) from category", Integer.class)).isEqualTo(created);
     }
 }

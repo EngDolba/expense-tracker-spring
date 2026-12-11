@@ -61,29 +61,37 @@ export function parentChoices<T extends CategoryNode>(categories: T[], categoryI
   return categories.filter((category) => !excluded.has(category.id));
 }
 
-/** One row of the category table: a category, every level from the root down to it, and its workbook codes. */
-export type CategoryRow<T extends CategoryNode = CategoryNode> = { category: T; path: T[]; codes: string[] };
+/** How many levels every code spells out, padding a shallower category with zeros. */
+const MIN_CODE_LEVELS = 3;
+
+/**
+ * A category's code: two digits per level from the root down, each its
+ * position among its siblings counted from 01, padded with zeros to at least
+ * six digits (Food 010000, Food > Dining 010200, a fourth level 02011299).
+ * Positions are never reused, so a code never changes hands.
+ */
+export function categoryCode(path: Array<{ order?: number }>) {
+  const levels = path.map(({ order = 0 }) => String(order + 1).padStart(2, "0"));
+  while (levels.length < MIN_CODE_LEVELS) levels.push("00");
+  return levels.join("");
+}
+
+/** One row of the category table: a category, every level from the root down to it, and its code. */
+export type CategoryRow<T extends CategoryNode = CategoryNode> = { category: T; path: T[]; code: string };
 
 /**
  * The tree laid out the way the workbook's dictionary sheet is: one row per
  * category, parents before their children, each row with its whole path so
  * that it reads on its own.
  */
-export function categoryRows<T extends CategoryNode>(
-  categories: T[],
-  codes: Array<{ code: string; category: { id: string } }>,
-): CategoryRow<T>[] {
+export function categoryRows<T extends CategoryNode>(categories: T[]): CategoryRow<T>[] {
   const byId = new Map(categories.map((category) => [category.id, category]));
-  const codesOf = new Map<string, string[]>();
-  for (const { code, category } of codes) codesOf.set(category.id, [...(codesOf.get(category.id) ?? []), code]);
-
   const rows: CategoryRow<T>[] = [];
   const visit = (nodes: CategoryTreeNode[], above: T[]) => {
     for (const node of nodes) {
       const category = byId.get(node.id) as T;
       const path = [...above, category];
-      const own = (codesOf.get(node.id) ?? []).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      rows.push({ category, path, codes: own });
+      rows.push({ category, path, code: categoryCode(path) });
       visit(node.children, path);
     }
   };
@@ -96,12 +104,12 @@ export function levelCount(rows: CategoryRow[]) {
   return Math.max(3, ...rows.map((row) => row.path.length));
 }
 
-/** Whether a row's codes or any name along its path contain `query` (ignoring case and outer spaces). */
+/** Whether a row's code or any name along its path contain `query` (ignoring case and outer spaces). */
 export function matchesQuery(row: CategoryRow, query: string) {
   const wanted = query.trim().toLocaleLowerCase();
   return (
     !wanted ||
-    row.codes.some((code) => code.includes(wanted)) ||
+    row.code.includes(wanted) ||
     row.path.some((category) => category.name.toLocaleLowerCase().includes(wanted))
   );
 }

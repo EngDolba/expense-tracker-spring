@@ -44,8 +44,9 @@ class ImportsIT extends DatabaseTest {
 
         assertThat(jdbc.queryForObject("select count(*) from expense_entry where import_batch_id = ?::uuid",
                 Integer.class, id)).isEqualTo(2);
-        assertThat(jdbc.queryForList("select code from category_code order by code", String.class))
-                .containsExactly("3001", "9001");
+        // The dictionary's categories are created; its own codes (3001, 9001) are not kept.
+        assertThat(jdbc.queryForList("select name from category where parent_id is null order by sort_order",
+                String.class)).containsExactly("Transport", "Income");
         assertThat(jdbc.queryForObject("select count(*) from category where name = 'Public' and parent_id ="
                 + " (select id from category where name = 'Transport' and parent_id is null)", Integer.class))
                 .isEqualTo(1);

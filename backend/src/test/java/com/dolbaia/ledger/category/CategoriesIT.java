@@ -38,6 +38,34 @@ class CategoriesIT extends DatabaseTest {
                 .andExpect(jsonPath("$.parentId").doesNotExist());
     }
 
+    // A category's code is built from its position among its siblings, so a
+    // position is never given out twice under one parent.
+    @Test
+    void aMovedCategoryTakesTheNextPositionAndItsOldOneIsNeverReused() throws Exception {
+        Api api = api();
+        String food = api.create("/api/categories", body("name", "Food"), "$.id");
+        String home = api.create("/api/categories", body("name", "Home"), "$.id");
+        api.post("/api/categories", body("name", "Lunch", "parentId", food));
+        String snacks = api.create("/api/categories", body("name", "Snacks", "parentId", food), "$.id");
+        api.post("/api/categories", body("name", "Market", "parentId", food));
+        api.post("/api/categories", body("name", "Rent", "parentId", home));
+
+        api.put("/api/categories/" + snacks, body("name", "Snacks", "parentId", home))
+                .andExpect(jsonPath("$.order").value(1));
+        api.post("/api/categories", body("name", "Dinner", "parentId", food)).andExpect(jsonPath("$.order").value(3));
+        api.put("/api/categories/" + snacks, body("name", "Treats", "parentId", home))
+                .andExpect(jsonPath("$.order").value(1));
+    }
+
+    @Test
+    void aLevelHoldsAtMostNinetyNineCategories() throws Exception {
+        Api api = api();
+        for (int i = 0; i < 99; i++) jdbc.update("insert into category (id, name, sort_order) values (gen_random_uuid(), ?, ?)", "C" + i, i);
+        api.post("/api/categories", body("name", "One too many"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("category_level_full"));
+    }
+
     @Test
     void archivedCategoriesLeaveThePickers() throws Exception {
         Api api = api();
@@ -46,7 +74,7 @@ class CategoriesIT extends DatabaseTest {
 
         api.get("/api/categories")
                 .andExpect(jsonPath("$.categories", hasSize(0)))
-                .andExpect(jsonPath("$.codes", hasSize(0)));
+                .andExpect(jsonPath("$.codes").doesNotExist());
     }
 
     @Test

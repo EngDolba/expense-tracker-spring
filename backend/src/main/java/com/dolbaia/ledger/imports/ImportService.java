@@ -101,8 +101,9 @@ public class ImportService {
     }
 
     /**
-     * Commits every staged row as an expense entry, all or nothing. Dictionary
-     * codes are mapped to categories (created when missing) on the way.
+     * Commits every staged row as an expense entry, all or nothing. Each
+     * dictionary path's category is created when missing; the workbook's own
+     * codes are not kept, since the app generates codes from the tree.
      */
     @Transactional
     public BatchSummary commit(UUID id) {
@@ -119,8 +120,7 @@ public class ImportService {
         List<CategoryMapping> mappings = batch.getDictionary() == null ? List.of()
                 : json.readValue(batch.getDictionary(), new TypeReference<List<CategoryMapping>>() {});
         for (CategoryMapping mapping : mappings) {
-            Category category = categoryByPath.computeIfAbsent(mapping.path(), categories::findOrCreatePath);
-            if (category != null) categories.mapCode(mapping.code(), category);
+            categoryByPath.computeIfAbsent(mapping.path(), categories::findOrCreatePath);
         }
 
         for (ImportRow staged : batch.getRows()) {

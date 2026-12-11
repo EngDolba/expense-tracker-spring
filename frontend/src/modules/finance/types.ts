@@ -7,10 +7,8 @@ export type Category = CategoryNode & { order: number; archived: boolean };
 /** Sum and number of records per category id. */
 export type CategoryTotals = Record<string, { amount: number; count: number }>;
 
-export type CategoriesPage = {
-  categories: Category[];
-  codes: Array<{ id: string; code: string; category: Category }>;
-};
+/** Codes are not sent: each is built from the category's place in the tree (categoryCode). */
+export type CategoriesPage = { categories: Category[] };
 
 export type ExpenseType = "EXPENSE" | "INCOME";
 

@@ -12,8 +12,8 @@ import com.dolbaia.ledger.budget.BudgetService;
 import com.dolbaia.ledger.category.CategoryService;
 
 /**
- * One-off: loads {@code dev-data/finance.json} (the XLDR categories, their
- * codes and the budgets) into the database at DATABASE_URL, then exits. It
+ * One-off: loads {@code dev-data/finance.json} (the XLDR categories and the
+ * budgets) into the database at DATABASE_URL, then exits. It
  * refuses a database that already has categories, so it never duplicates or
  * overwrites the owner's own. Run from {@code backend/}:
  * {@code DATABASE_URL=… ./mvnw spring-boot:test-run -Dspring-boot.run.arguments=seed-finance}
@@ -33,11 +33,11 @@ public final class SeedFinance {
                 .run()) {
             int codes = seed(app.getBean(JsonMapper.class), app.getBean(CategoryService.class),
                     app.getBean(BudgetService.class));
-            LoggerFactory.getLogger(SeedFinance.class).info("Loaded {} category codes and their budgets", codes);
+            LoggerFactory.getLogger(SeedFinance.class).info("Loaded the categories of {} workbook codes, and the budgets", codes);
         }
     }
 
-    /** Loads the finance seed into an empty ledger; returns how many codes it mapped. */
+    /** Loads the finance seed into an empty ledger; returns how many workbook categories it holds. */
     static int seed(JsonMapper json, CategoryService categories, BudgetService budgets) {
         if (!categories.all().isEmpty()) {
             throw new IllegalStateException("This ledger already has categories; seeding would mix with them.");

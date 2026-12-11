@@ -19,7 +19,7 @@ export default function CategoriesPage() {
   const t = useCopy(categoriesCopy);
   const { data, loading, unavailable } = useCategoriesPage();
   if (loading) return <PageLoading />;
-  const { categories, codes } = data;
+  const { categories } = data;
 
   return (
     <>
@@ -49,7 +49,7 @@ export default function CategoriesPage() {
             </FormActions>
           </FormGrid>
         </Disclosure>
-        <CategoryTable categories={categories} codes={codes} />
+        <CategoryTable categories={categories} />
       </Card>
     </>
   );

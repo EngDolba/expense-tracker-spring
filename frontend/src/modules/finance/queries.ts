@@ -32,7 +32,7 @@ export const useObligationsPage = () =>
 
 export const useAccountsPage = () => usePage<AccountsPage>("/api/accounts", { accounts: [], rates: [] });
 
-export const useCategoriesPage = () => usePage<CategoriesPage>("/api/categories", { categories: [], codes: [] });
+export const useCategoriesPage = () => usePage<CategoriesPage>("/api/categories", { categories: [] });
 
 export const useImportBatches = () => usePage<ImportBatch[]>("/api/imports", []);
 

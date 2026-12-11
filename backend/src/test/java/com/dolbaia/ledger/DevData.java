@@ -28,8 +28,9 @@ import com.dolbaia.ledger.imports.ImportService;
  * <ul>
  *   <li>{@code dev-data/fitness.json}: the exercise library and training plan,
  *       copied from the live app on 2026-12-08;</li>
- *   <li>{@code dev-data/finance.json}: the category tree and codes of the XLDR
- *       workbook's dictionary sheet, and the food and overall budgets of the
+ *   <li>{@code dev-data/finance.json}: the category tree of the XLDR
+ *       workbook's dictionary sheet, in its order (its old codes are kept
+ *       only as a record: the app generates its own), and the food and overall budgets of the
  *       old Power BI report;</li>
  *   <li>{@code backend/local/ledger.xlsm}, if it is there: the owner's own
  *       workbook, every entry of it, imported as the Imports page would. The
@@ -87,7 +88,7 @@ final class DevData {
     /** Creates each code's category path and maps the code to it, as a workbook import would, then the budgets. */
     static void loadFinance(Finance finance, CategoryService categories, BudgetService budgets) {
         for (Code code : finance.categories()) {
-            categories.mapCode(code.code(), categories.findOrCreatePath(code.path()));
+            categories.findOrCreatePath(code.path());
         }
         for (BudgetLimit budget : finance.budgets()) {
             Category category = categories.findOrCreatePath(budget.path());
@@ -97,7 +98,7 @@ final class DevData {
 
     /**
      * Stages and commits {@code workbook} through the import the Imports page
-     * uses, so its codes land on the same categories. Null when there is no
+     * uses, so its entries land on the same categories, matched by name. Null when there is no
      * such file or the database already holds it.
      */
     static ImportService.BatchSummary loadWorkbook(Path workbook, ImportService imports) {

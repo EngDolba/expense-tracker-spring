@@ -14,6 +14,9 @@ import com.dolbaia.ledger.common.BaseEntity;
 @Table(name = "category")
 public class Category extends BaseEntity {
 
+    /** Codes give each level two digits, 01 to 99. */
+    public static final int MAX_SIBLINGS = 99;
+
     @Column(nullable = false)
     private String name;
 
@@ -40,6 +43,8 @@ public class Category extends BaseEntity {
     public Category getParent() { return parent; }
     public void setParent(Category parent) { this.parent = parent; }
     public int getSortOrder() { return sortOrder; }
+    /** Its position among its siblings; see CategoryRepository#nextPosition. */
+    public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     public boolean isArchived() { return archived; }
     public void setArchived(boolean archived) { this.archived = archived; }
 
