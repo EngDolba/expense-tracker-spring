@@ -1,5 +1,7 @@
 package com.dolbaia.ledger.migrate;
 
+import java.util.Properties;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,13 +34,18 @@ public class MigrationRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (sourceUrl.isBlank()) throw new IllegalStateException("Set SOURCE_DATABASE_URL to the old database.");
+        PrismaMigrator.Report report = migrator.migrate(readOnlySource(sourceUrl));
+        log.info("Migration complete and verified:\n{}", PrismaMigrator.describe(report));
+    }
+
+    /** The old database, opened read-only: belt and braces, since the migrator only ever reads it. */
+    static SimpleDriverDataSource readOnlySource(String sourceUrl) {
         DatabaseUrl url = DatabaseUrl.parse(sourceUrl);
         SimpleDriverDataSource source = new SimpleDriverDataSource(new org.postgresql.Driver(), url.jdbcUrl(),
                 url.username(), url.password());
-        // Belt and braces: the source is only ever read.
-        source.getConnectionProperties().setProperty("readOnly", "true");
-
-        PrismaMigrator.Report report = migrator.migrate(source);
-        log.info("Migration complete and verified:\n{}", PrismaMigrator.describe(report));
+        Properties properties = new Properties();
+        properties.setProperty("readOnly", "true");
+        source.setConnectionProperties(properties);
+        return source;
     }
 }

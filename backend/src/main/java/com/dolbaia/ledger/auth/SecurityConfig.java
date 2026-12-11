@@ -1,6 +1,7 @@
 package com.dolbaia.ledger.auth;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,8 +22,11 @@ import com.dolbaia.ledger.common.ApiException;
  * Everything under /api needs a session except login, the CSRF bootstrap and
  * the health check; all other paths are the SPA's static files. A refused
  * request is answered by GlobalExceptionHandler, like every other error.
+ * Only a web application has requests to secure: the migrate profile runs
+ * without one.
  */
 @Configuration
+@ConditionalOnWebApplication
 public class SecurityConfig {
 
     static final String CONTENT_SECURITY_POLICY = String.join("; ",
